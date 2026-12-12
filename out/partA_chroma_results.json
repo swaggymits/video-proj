@@ -1,0 +1,114 @@
+{
+  "frame": 0,
+  "results": [
+    {
+      "plane": "U",
+      "upsample": "nearest",
+      "downsample": "mean",
+      "psnr": "inf",
+      "differing_pixels": 0,
+      "pct_differing": 0.0,
+      "max_diff": 0
+    },
+    {
+      "plane": "V",
+      "upsample": "nearest",
+      "downsample": "mean",
+      "psnr": "inf",
+      "differing_pixels": 0,
+      "pct_differing": 0.0,
+      "max_diff": 0
+    },
+    {
+      "plane": "U",
+      "upsample": "nearest",
+      "downsample": "decimate",
+      "psnr": "inf",
+      "differing_pixels": 0,
+      "pct_differing": 0.0,
+      "max_diff": 0
+    },
+    {
+      "plane": "V",
+      "upsample": "nearest",
+      "downsample": "decimate",
+      "psnr": "inf",
+      "differing_pixels": 0,
+      "pct_differing": 0.0,
+      "max_diff": 0
+    },
+    {
+      "plane": "U",
+      "upsample": "bilinear",
+      "downsample": "mean",
+      "psnr": 50.329743018627184,
+      "differing_pixels": 9006,
+      "pct_differing": 35.535037878787875,
+      "max_diff": 9
+    },
+    {
+      "plane": "V",
+      "upsample": "bilinear",
+      "downsample": "mean",
+      "psnr": 49.576962109249465,
+      "differing_pixels": 6692,
+      "pct_differing": 26.404671717171716,
+      "max_diff": 12
+    },
+    {
+      "plane": "U",
+      "upsample": "bilinear",
+      "downsample": "decimate",
+      "psnr": 47.4962865087284,
+      "differing_pixels": 11537,
+      "pct_differing": 45.521622474747474,
+      "max_diff": 15
+    },
+    {
+      "plane": "V",
+      "upsample": "bilinear",
+      "downsample": "decimate",
+      "psnr": 46.54829266980995,
+      "differing_pixels": 7656,
+      "pct_differing": 30.208333333333332,
+      "max_diff": 19
+    }
+  ],
+  "top5_diffs_U_bilinear_mean": [
+    {
+      "row": 120,
+      "col": 151,
+      "original": 188,
+      "round_trip": 179,
+      "diff": 9
+    },
+    {
+      "row": 117,
+      "col": 149,
+      "original": 81,
+      "round_trip": 90,
+      "diff": 9
+    },
+    {
+      "row": 116,
+      "col": 149,
+      "original": 86,
+      "round_trip": 95,
+      "diff": 9
+    },
+    {
+      "row": 115,
+      "col": 151,
+      "original": 186,
+      "round_trip": 177,
+      "diff": 9
+    },
+    {
+      "row": 122,
+      "col": 151,
+      "original": 185,
+      "round_trip": 176,
+      "diff": 9
+    }
+  ]
+}

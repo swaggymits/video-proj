@@ -1,0 +1,266 @@
+{
+  "frame000": {
+    "frame": 0,
+    "qstep": 8,
+    "psnr_recon": 40.94889622908606,
+    "avg_sad": 164.3505366161616,
+    "mode_stats": {
+      "Vertical": {
+        "index": 0,
+        "count": 2181,
+        "total": 6336,
+        "pct": 34.422348484848484
+      },
+      "Horizontal": {
+        "index": 1,
+        "count": 2266,
+        "total": 6336,
+        "pct": 35.763888888888886
+      },
+      "DC": {
+        "index": 2,
+        "count": 1889,
+        "total": 6336,
+        "pct": 29.813762626262626
+      }
+    },
+    "energies": {
+      "E_orig": 722139889,
+      "E_mean_removed": 48784426.9375,
+      "E_res": 34203569,
+      "E_res_over_E_orig": 0.047364187356225655,
+      "E_res_over_E_mean_rem": 0.7011165477831641,
+      "E_orig_per_pixel": 7123.381165167298,
+      "E_mean_rem_per_pixel": 481.2226457692156,
+      "E_res_per_pixel": 337.39316011679296
+    },
+    "worst_block": {
+      "by": 52,
+      "bx": 13,
+      "px": 52,
+      "py": 208,
+      "sad": 1763,
+      "chosen_mode": "Vertical",
+      "chosen_mode_idx": 0,
+      "original_block": [
+        [
+          49,
+          185,
+          255,
+          255
+        ],
+        [
+          55,
+          195,
+          255,
+          252
+        ],
+        [
+          74,
+          217,
+          255,
+          245
+        ],
+        [
+          103,
+          233,
+          255,
+          232
+        ]
+      ],
+      "reconstructed_top": [
+        41,
+        81,
+        113,
+        103
+      ],
+      "reconstructed_left": [
+        64,
+        56,
+        40,
+        32
+      ],
+      "mode_sads": {
+        "Vertical": 1763,
+        "Horizontal": 2379,
+        "DC": 2115
+      },
+      "top5": [
+        {
+          "rank": 1,
+          "by": 52,
+          "bx": 13,
+          "px": 52,
+          "py": 208,
+          "sad": 1763
+        },
+        {
+          "rank": 2,
+          "by": 33,
+          "bx": 8,
+          "px": 32,
+          "py": 132,
+          "sad": 1714
+        },
+        {
+          "rank": 3,
+          "by": 47,
+          "bx": 14,
+          "px": 56,
+          "py": 188,
+          "sad": 1568
+        },
+        {
+          "rank": 4,
+          "by": 35,
+          "bx": 8,
+          "px": 32,
+          "py": 140,
+          "sad": 1497
+        },
+        {
+          "rank": 5,
+          "by": 22,
+          "bx": 27,
+          "px": 108,
+          "py": 88,
+          "sad": 1373
+        }
+      ]
+    },
+    "mode_map_file": "out/frame000_mode_map.png",
+    "worst_block_file": "out/frame000_worst_block.png"
+  },
+  "frame005": {
+    "frame": 5,
+    "qstep": 8,
+    "psnr_recon": 40.97336771024735,
+    "avg_sad": 165.95517676767676,
+    "mode_stats": {
+      "Vertical": {
+        "index": 0,
+        "count": 2170,
+        "total": 6336,
+        "pct": 34.24873737373738
+      },
+      "Horizontal": {
+        "index": 1,
+        "count": 2274,
+        "total": 6336,
+        "pct": 35.890151515151516
+      },
+      "DC": {
+        "index": 2,
+        "count": 1892,
+        "total": 6336,
+        "pct": 29.86111111111111
+      }
+    },
+    "energies": {
+      "E_orig": 715843172,
+      "E_mean_removed": 50038013.75,
+      "E_res": 35444258,
+      "E_res_over_E_orig": 0.04951399885672165,
+      "E_res_over_E_mean_rem": 0.7083466217721321,
+      "E_orig_per_pixel": 7061.268663194444,
+      "E_mean_rem_per_pixel": 493.5883616437816,
+      "E_res_per_pixel": 349.63164851641415
+    },
+    "worst_block": {
+      "by": 51,
+      "bx": 23,
+      "px": 92,
+      "py": 204,
+      "sad": 1596,
+      "chosen_mode": "Horizontal",
+      "chosen_mode_idx": 1,
+      "original_block": [
+        [
+          189,
+          217,
+          162,
+          51
+        ],
+        [
+          255,
+          255,
+          229,
+          69
+        ],
+        [
+          245,
+          255,
+          186,
+          57
+        ],
+        [
+          254,
+          255,
+          168,
+          49
+        ]
+      ],
+      "reconstructed_top": [
+        40,
+        56,
+        47,
+        31
+      ],
+      "reconstructed_left": [
+        68,
+        100,
+        116,
+        140
+      ],
+      "mode_sads": {
+        "Vertical": 2200,
+        "Horizontal": 1596,
+        "DC": 1844
+      },
+      "top5": [
+        {
+          "rank": 1,
+          "by": 51,
+          "bx": 23,
+          "px": 92,
+          "py": 204,
+          "sad": 1596
+        },
+        {
+          "rank": 2,
+          "by": 0,
+          "bx": 0,
+          "px": 0,
+          "py": 0,
+          "sad": 1492
+        },
+        {
+          "rank": 3,
+          "by": 20,
+          "bx": 28,
+          "px": 112,
+          "py": 80,
+          "sad": 1413
+        },
+        {
+          "rank": 4,
+          "by": 48,
+          "bx": 11,
+          "px": 44,
+          "py": 192,
+          "sad": 1313
+        },
+        {
+          "rank": 5,
+          "by": 50,
+          "bx": 49,
+          "px": 196,
+          "py": 200,
+          "sad": 1275
+        }
+      ]
+    },
+    "mode_map_file": "out/frame005_mode_map.png",
+    "worst_block_file": "out/frame005_worst_block.png"
+  }
+}

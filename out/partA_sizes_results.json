@@ -1,0 +1,42 @@
+{
+  "formats": {
+    "4:2:0": {
+      "bytes_per_frame": 152064,
+      "total_bytes": 1520640,
+      "mbit_per_sec": 36.49536
+    },
+    "4:2:2": {
+      "bytes_per_frame": 202752,
+      "total_bytes": 2027520,
+      "mbit_per_sec": 48.66048
+    },
+    "4:4:4": {
+      "bytes_per_frame": 304128,
+      "total_bytes": 3041280,
+      "mbit_per_sec": 72.99072
+    }
+  },
+  "yuv": {
+    "file": "bus_cif.yuv",
+    "file_size": 22809600,
+    "total_frames": 150,
+    "bytes_per_frame": 152064,
+    "expected_size": 22809600
+  },
+  "y4m": {
+    "file": "bus_cif.y4m",
+    "header_line": "YUV4MPEG2 W352 H288 F30:1 Ip A128:117\n",
+    "header_len": 38,
+    "actual_y4m_size": 22810538,
+    "expected_y4m_size": 22810538,
+    "diff_y4m_yuv": 938,
+    "overhead": 938,
+    "matches": true
+  },
+  "params": {
+    "width": 352,
+    "height": 288,
+    "fps": 30,
+    "n_frames": 10
+  }
+}

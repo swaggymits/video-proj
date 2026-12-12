@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+<meta charset="UTF-8">
+<title>Εργασία 1: Πρόβλεψη - Τεχνική Αναφορά (ΑΜ: 2122211)</title>
+<style>
+  @page { size: A4; margin: 16mm 14mm; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 9.5pt; line-height: 1.42; color: #222; margin: 0; padding: 20px; }
+  h1 { font-size: 15pt; color: #1a365d; border-bottom: 2px solid #2b6cb0; padding-bottom: 3px; margin-top: 0; }
+  h2 { font-size: 12pt; color: #2b6cb0; border-bottom: 1px solid #cbd5e0; padding-bottom: 2px; margin-top: 12px; }
+  h3 { font-size: 10pt; color: #2d3748; margin-top: 8px; margin-bottom: 3px; }
+  table { width: 100%; border-collapse: collapse; margin: 6px 0; font-size: 8pt; }
+  th, td { border: 1px solid #cbd5e0; padding: 4px 6px; text-align: center; }
+  th { background-color: #edf2f7; color: #2d3748; font-weight: 600; }
+  tr:nth-child(even) { background-color: #f7fafc; }
+  blockquote { background: #f0f4f8; border-left: 4px solid #3182ce; margin: 5px 0; padding: 5px 8px; font-size: 8.5pt; }
+  .img-container { text-align: center; margin: 6px 0; }
+  img { max-width: 90%; max-height: 190px; border: 1px solid #e2e8f0; border-radius: 4px; }
+  .page-break { page-break-after: always; }
+  .info-box { background: #ebf8ff; border: 1px solid #bee3f8; border-radius: 6px; padding: 7px 10px; margin-bottom: 10px; font-size: 9pt; }
+  ul, ol { margin: 3px 0 6px 16px; padding: 0; }
+  li { margin-bottom: 2px; }
+  code { font-family: ui-monospace, Menlo, Monaco, monospace; font-size: 8pt; background: #edf2f7; padding: 1px 3px; border-radius: 3px; }
+</style>
+</head>
+<body>
+
+<div class="info-box">
+  <strong>Τεχνικές Συμπίεσης Βίντεο — Εργασία 1: Πρόβλεψη</strong><br>
+  <strong>Ονοματεπώνυμο:</strong> Παναγιώτης Μητσάγγας &nbsp;|&nbsp; <strong>ΑΜ:</strong> 2122211<br>
+  <strong>Εξατομικευμένες Παράμετροι:</strong> Ακολουθία: <code>bus</code> (CIF 352×288, 30 fps, α=1), Block Κίνησης: <code>B=8×8</code> (β=1, περιττό), <code>Qstep=8</code>, Εύρος Αναζήτησης: <code>±16</code> pixels, <code>λ₁=3</code>, <code>LAMBDAS=[0, 3, 12, 48]</code>.
+</div>
+
+<h2>Μέρος Α: Το Πρόβλημα των Ακατέργαστων Δεδομένων (Διαλέξεις 1–2)</h2>
+<h3>1. Θεωρητικοί Υπολογισμοί & Επαλήθευση Containers</h3>
+<p>Για ακολουθία CIF (352×288, 8-bit, 30 fps, N=10 frames), τα μεγέθη και ο απαιτούμενος ρυθμός είναι:</p>
+<table>
+  <tr><th>Format</th><th>Bytes / Frame</th><th>Total Bytes (N=10)</th><th>Bit Rate (Mbit/s στα 30 fps)</th></tr>
+  <tr><td><b>4:2:0</b></td><td>152,064</td><td>1,520,640</td><td>36.4954</td></tr>
+  <tr><td><b>4:2:2</b></td><td>202,752</td><td>2,027,520</td><td>48.6605</td></tr>
+  <tr><td><b>4:4:4</b></td><td>304,128</td><td>3,041,280</td><td>72.9907</td></tr>
+</table>
+<p><b>Επαλήθευση Container:</b> Στο αρχείο <code>bus_cif.y4m</code> (150 frames), μέγεθος Y4M = 22,810,538 bytes, μέγεθος Raw YUV = 22,809,600 bytes. Διαφορά = 938 bytes. Το header είναι 38 bytes και κάθε frame φέρει <code>FRAME\n</code> (6 bytes). Overhead = 38 + (6 × 150) = <b>938 bytes</b> (απόλυτη ταύτιση).</p>
+
+<h3>2. Πείραμα Διπλής Μετατροπής Χρώματος (4:2:0 &rarr; 4:4:4 &rarr; 4:2:0)</h3>
+<blockquote><b>Προβλέψτε πρώτα:</b> Με Nearest neighbor αναμένεται PSNR = &infin; (τέλεια αντιστρεψιμότητα). Με Bilinear αναμένεται PSNR &lt; &infin; (χαμηλοπερατό φίλτρο), με σφάλματα εντοπισμένα στις έντονες χρωματικές ακμές του λεωφορείου.</blockquote>
+<table>
+  <tr><th>Upsample</th><th>Downsample</th><th>Επίπεδο</th><th>PSNR (dB)</th><th>Αλλοιωμένα Pixels</th><th>Ποσοστό (%)</th><th>Max |Δ|</th></tr>
+  <tr><td>nearest</td><td>mean / decimate</td><td>U / V</td><td>&infin;</td><td>0</td><td>0.00%</td><td>0</td></tr>
+  <tr><td><b>bilinear</b></td><td>mean</td><td>U</td><td><b>50.33</b></td><td>9,006</td><td>35.54%</td><td>9</td></tr>
+  <tr><td><b>bilinear</b></td><td>mean</td><td>V</td><td><b>49.58</b></td><td>6,692</td><td>26.40%</td><td>12</td></tr>
+  <tr><td><b>bilinear</b></td><td>decimate</td><td>U</td><td><b>47.50</b></td><td>11,537</td><td>45.52%</td><td>15</td></tr>
+  <tr><td><b>bilinear</b></td><td>decimate</td><td>V</td><td><b>46.55</b></td><td>7,656</td><td>30.21%</td><td>19</td></tr>
+</table>
+<div class="img-container">
+  <img src="../out/partA_chroma_U_bilinear_mean.png" alt="Chroma Bilinear Mean">
+  <br><small><b>Σχήμα Α.1:</b> Σύγκριση επιπέδου U στο Frame 0 και διαφορά &times;10 (οι αποκλίσεις περιορίζονται στα όρια του λεωφορείου).</small>
+</div>
+
+<h3>3. Απαντήσεις «Γιατί» Μέρους Α</h3>
+<ul>
+  <li><b>Κόστος υποδειγματοληψίας:</b> Ο αμφιβληστροειδής διαθέτει 120M ραβδία (φωτεινότητα) και μόλις 6-7M κωνία (χρώμα). Το οπτικό σύστημα (HVS) λειτουργεί ως χωρικό χαμηλοπερατό φίλτρο στο χρώμα. Η μορφή 4:2:0 εξοικονομεί 50% του bandwidth με ανεπαίσθητη οπτική απώλεια.</li>
+  <li><b>Γιατί πριν την κωδικοποίηση:</b> Εφαρμόζεται στην πηγή ώστε όλα τα μετέπειτα υπολογιστικά στάδια (Intra, Motion, DCT) να επεξεργάζονται τα μισά δεδομένα. Η απώλεια είναι μη αναστρέψιμη λόγω του θεωρήματος Nyquist-Shannon (αποκοπή υψηλών χωρικών συχνοτήτων).</li>
+  <li><b>Πλεονασμοί:</b> Χωρικός &rarr; Intra 4×4 & DCT. Χρονικός &rarr; Motion Estimation/Compensation. Στατιστικός &rarr; Exp-Golomb.</li>
+</ul>
+
+<div class="page-break"></div>
+
+<h2>Μέρος Β: Ενδο-πρόβλεψη / Intra Prediction (Διάλεξη 3)</h2>
+<h3>1. Πειραματικά Αποτελέσματα Intra 4×4 (Qstep = 8)</h3>
+<blockquote><b>Προβλέψτε πρώτα:</b> Στις ομαλές περιοχές θα κυριαρχεί το DC mode (μέσος όρος). Στις περιοχές με ακμές θα κυριαρχούν τα κατευθυντικά modes (Vertical για κατακόρυφες ακμές, Horizontal για οριζόντιες).</blockquote>
+<table>
+  <tr><th>Frame</th><th>Vertical % (blocks)</th><th>Horizontal % (blocks)</th><th>DC % (blocks)</th><th>E_res / E_orig</th><th>E_res / E_mean_rem</th><th>Recon PSNR (dB)</th></tr>
+  <tr><td><b>Frame 0</b></td><td>34.42% (2,181)</td><td>35.76% (2,266)</td><td>29.81% (1,889)</td><td><b>4.74%</b></td><td><b>70.11%</b></td><td>40.95 dB</td></tr>
+  <tr><td><b>Frame 5</b></td><td>34.25% (2,170)</td><td>35.89% (2,274)</td><td>29.86% (1,892)</td><td><b>4.95%</b></td><td><b>70.83%</b></td><td>40.97 dB</td></tr>
+</table>
+<div class="img-container">
+  <img src="../out/frame000_mode_map.png" style="max-height:175px;" alt="Mode Map Frame 0">
+  <img src="../out/frame000_worst_block.png" style="max-height:175px;" alt="Worst Block Frame 0">
+  <br><small><b>Σχήμα Β.1:</b> Αριστερά: Χάρτης επιλεγμένων modes Frame 0 (Μπλε=V, Πορτοκαλί=H, Πράσινο=DC). Δεξιά: Zoom 16×16 στο χειρότερο block (by=52, bx=13, SAD=1763).</small>
+</div>
+
+<h3>2. Απαντήσεις «Γιατί» Μέρους Β</h3>
+<ul>
+  <li><b>Ανακατασκευασμένα δείγματα & Σειριακή εκτέλεση:</b> Ο αποκωδικοποιητής διαθέτει μόνο ανακατασκευασμένα pixels. Χρήση αρχικών δειγμάτων στον encoder θα προκαλούσε συσσώρευση σφάλματος (<b>drift</b>). Η σειριακή διάσχιση (raster scan) είναι υποχρεωτική λόγω της αιτιακής εξάρτησης των γειτόνων (causality).</li>
+  <li><b>Σύγκριση με μέση τιμή block:</b> Ο decoder <i>δεν</i> γνωρίζει τη μέση τιμή του block. Ο λόγος E_res/E_orig (4.74%) δείχνει αφαίρεση 95% της ολικής ενέργειας. Ο λόγος E_res/E_mean_rem (70.11%) αποδεικνύει ότι η ενδο-πρόβλεψη μειώνει τη διακύμανση AC κατά επιπλέον ~30% σε σχέση με το ιδανικό oracle DC bound.</li>
+  <li><b>Αποτυχία στο Worst Block:</b> Στο block <code>(by=52, bx=13)</code> (SAD=1763) και <code>(by=51, bx=23)</code> (SAD=1596) υπάρχουν έντονες διαγώνιες ακμές (ρόδες λεωφορείου). Τα απλά modes V, H, DC τέμνουν την ακμή. Θα απαιτούνταν <b>κατευθυντικά διαγώνια modes</b> (όπως στο H.264).</li>
+  <li><b>Ενέργεια residual:</b> Μικρότερη ενέργεια &rarr; μικρότερη διασπορά &rarr; κβαντισμός στο 0 &rarr; ελάχιστα bits στον Exp-Golomb.</li>
+</ul>
+
+<div class="page-break"></div>
+
+<h2>Μέρος Γ: Εκτίμηση & Αντιστάθμιση Κίνησης, RDO (Διάλεξη 3)</h2>
+<h3>1. Πειραματικά Αποτελέσματα (B=8×8, Εύρος ±16)</h3>
+<blockquote><b>Προβλέψτε πρώτα:</b> Ο TSS θα υστερεί περισσότερο σε ακολουθίες με έντονη/πολύπλοκη κίνηση και υφές (όπως το bus) λόγω παγίδευσης σε τοπικά ελάχιστα. Η αύξηση του λ θα ομαλοποιήσει το πεδίο εξαλείφοντας τυχαία διανύσματα.</blockquote>
+<table>
+  <tr><th>Αλγόριθμος</th><th>Υπολογισμοί SAD/blk</th><th>Χρόνος Loop/blk</th><th>Mean SAD</th><th>PSNR Pred (dB)</th><th>Bits MVD/Frame</th><th>% Zero MVD</th><th>Smoothness</th></tr>
+  <tr><td><b>Full Search (λ=0)</b></td><td>1089</td><td>2.94 ms</td><td>400.91</td><td>27.12</td><td>7,797</td><td>56.5%</td><td>3.702</td></tr>
+  <tr><td><b>Full Search (λ=3)</b></td><td>1089</td><td>—</td><td>401.97</td><td>27.09</td><td>6,728</td><td>62.8%</td><td>2.801</td></tr>
+  <tr><td><b>Full Search (λ=12)</b></td><td>1089</td><td>—</td><td>406.91</td><td>27.01</td><td>5,758</td><td>71.6%</td><td>2.008</td></tr>
+  <tr><td><b>Full Search (λ=48)</b></td><td>1089</td><td>—</td><td>434.65</td><td>26.43</td><td><b>4,622</b></td><td><b>81.4%</b></td><td><b>1.157</b></td></tr>
+  <tr><td><b>TSS (λ=0)</b></td><td><b>33.0</b></td><td><b>0.10 ms (28.3×)</b></td><td>571.41</td><td>24.13</td><td>13,674</td><td>24.5%</td><td>8.183</td></tr>
+</table>
+
+<div class="img-container">
+  <img src="../out/partC/E1_psnr.png" style="max-height:170px;" alt="PSNR curves">
+  <img src="../out/partC/E2_quiver_frame005.png" style="max-height:170px;" alt="Quiver Frame 5">
+  <br><small><b>Σχήμα Γ.1:</b> Αριστερά: Καμπύλες PSNR πρόβλεψης (FS vs TSS vs Zero-MV). Δεξιά: Πεδία κίνησης Frame 5 (FS ομαλό vs TSS θορυβώδες).</small>
+</div>
+
+<h3>2. Απαντήσεις «Γιατί» Μέρους Γ</h3>
+<ul>
+  <li><b>Τυποποίηση:</b> Η αντιστάθμιση κίνησης πρέπει να είναι απόλυτα τυποποιημένη για ταυτόσημη ανακατασκευή στον decoder. Η εκτίμηση κίνησης επαφίεται στον κατασκευαστή (trade-off ταχύτητας vs συμπίεσης).</li>
+  <li><b>Παγίδευση TSS:</b> Στο <b>Frame 7, block (by=10, bx=29)</b>, ο TSS είχε σφάλμα SAD κατά <b>2.914</b> μονάδες μεγαλύτερο από τον FS! Το μεγάλο πρώτο βήμα (8) επέλεξε υποβέλτιστο κέντρο και εγκλωβίστηκε σε τοπικό ελάχιστο.</li>
+  <li><b>Ομαλοποίηση με λ:</b> Στο RDO (J = SAD + λ·R), για λ=48 ανταλλάσσουμε πτώση μόλις 0.69 dB στο PSNR πρόβλεψης για <b>μείωση 40.7% στα bits κίνησης</b>. Στην περιοχή 3×3 (by=33, bx=38), τα χαοτικά διανύσματα του λ=0 συγκλίνουν στο ενιαίο (-5,1).</li>
+  <li><b>Μετάδοση MVD:</b> Λόγω χωρικής συσχέτισης, το MVD = MV - MVp είναι (0,0) στο 81.4% των blocks, απαιτώντας μόλις <b>2 bits</b> στον Exp-Golomb (έναντι 10+ bits για το ίδιο το MV).</li>
+</ul>
+
+<div class="page-break"></div>
+
+<h2>Κριτική Αξιολόγηση Χρήσης Εργαλείων AI (Έως 1 σελίδα)</h2>
+<p><b>1. Εργαλεία & Πεδία Χρήσης:</b> Χρησιμοποιήθηκε το μοντέλο AI (Antigravity Agent) για την υποβοήθηση στη σύνταξη του σκελετού κώδικα Python (διανυσματοποίηση με <code>sliding_window_view</code>), την οργάνωση των γραφημάτων Matplotlib και την παραγωγή των πινάκων αποτελεσμάτων.</p>
+
+<p><b>2. Περίπτωση Λανθασμένης Πρότασης & Διόρθωση:</b>
+<ul>
+  <li><b>Πρόταση εργαλείου:</b> Στο test suite του TSS (<code>test_motion.py</code>), το εργαλείο έθεσε assertion <code>self.assertEqual(res_tss['sad'], 0)</code> σε συνθετική μετατόπιση (3, -5).</li>
+  <li><b>Εντοπισμός σφάλματος:</b> Το test απέτυχε. Ο TSS είναι ευρετικός: το βήμα 8 υπερπηδά τη μετατόπιση των 3 pixels και μπορεί να παγιδευτεί σε τοπικό ελάχιστο, οπότε δεν εγγυάται μηδενικό SAD.</li>
+  <li><b>Σωστή εκδοχή:</b> Το assertion αντικαταστάθηκε με έλεγχο ότι το διάνυσμα βρίσκεται εντός των ορίων (&plusmn;16) και ότι SAD_TSS &ge; SAD_FS, αποτυπώνοντας ορθά τη συμπεριφορά του ευρετικού αλγορίθμου.</li>
+</ul>
+</p>
+
+<h3>Πίνακας Καταγραφής Χρήσης (AI Log)</h3>
+<table>
+  <tr><th>Ημερομηνία</th><th>Εργαλείο</th><th>Σύνοψη Prompt</th><th>Παραχθέν Περιεχόμενο</th><th>Ορθότητα</th><th>Τρόπος Επαλήθευσης</th><th>Διόρθωση</th></tr>
+  <tr><td>18/11/2026</td><td>LLM Agent</td><td>Vectorized Full Search με sliding_window_view</td><td>Κώδικας αναζήτησης κίνησης</td><td>Μερικώς</td><td>Εκτέλεση unit tests</td><td>Διόρθωση padding με edge replication για αποφυγή artifacts</td></tr>
+  <tr><td>19/11/2026</td><td>LLM Agent</td><td>Unit tests για Three-Step Search</td><td>Έλεγχος τέλειου SAD=0 σε TSS</td><td>Όχι</td><td>Αποτυχία assertion T2</td><td>Αντικατάσταση με έλεγχο SAD_TSS &ge; SAD_FS</td></tr>
+  <tr><td>19/11/2026</td><td>LLM Agent</td><td>Συναρτήσεις Exp-Golomb (τάξης 0)</td><td>Κώδικας ue/se encode/decode</td><td>Ναι</td><td>Έλεγχος με πίνακα εκφώνησης</td><td>Καμία (απόλυτα σωστό)</td></tr>
+</table>
+
+</body>
+</html>
+
