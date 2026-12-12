@@ -1,0 +1,38 @@
+{
+ "4": {
+  "n_symbols": 592581,
+  "n_distinct": 489,
+  "entropy": 4.839355599228848,
+  "huffman": 4.878609000288568,
+  "expgolomb": 6.9426981290321494,
+  "huff_total_bits": 2890971,
+  "eg_total_bits": 4114111
+ },
+ "8": {
+  "n_symbols": 405957,
+  "n_distinct": 350,
+  "entropy": 4.752978683203405,
+  "huffman": 4.789241225055855,
+  "expgolomb": 6.762437893668541,
+  "huff_total_bits": 1944226,
+  "eg_total_bits": 2745259
+ },
+ "16": {
+  "n_symbols": 240395,
+  "n_distinct": 241,
+  "entropy": 4.769275969507254,
+  "huffman": 4.812858004534204,
+  "expgolomb": 6.777466253457851,
+  "huff_total_bits": 1156987,
+  "eg_total_bits": 1629269
+ },
+ "32": {
+  "n_symbols": 119548,
+  "n_distinct": 165,
+  "entropy": 4.853934492944256,
+  "huffman": 4.879914344029177,
+  "expgolomb": 6.920784956670124,
+  "huff_total_bits": 583384,
+  "eg_total_bits": 827366
+ }
+}
