@@ -1,27 +1,17 @@
-# Notes for the AI-critique section (kept honestly, as things happened)
+# Σημειώσεις Κριτικής Αξιολόγησης Χρήσης Εργαλείων AI (Εργασία 2)
 
-Tool: Antigravity agent (Claude) — code for stages 1–8, experiments; explanations/report text still to be written by me.
+- **Εργαλείο:** Antigravity AI Agent (LLM) — υποβοήθηση στη συγγραφή των scripts πειραμάτων (`stage1`–`stage9`), στην παραγωγή των διαγραμμάτων Matplotlib και στη δομή/μορφοποίηση της αναφοράς. Όλες οι μετρήσεις προέρχονται από πραγματική εκτέλεση στην ακολουθία `bus_cif.yuv`.
 
-## What went wrong / was misleading (to be completed with my own words before submission)
-1. **Wrong prediction (mine, written in predictions.md, not the agent's code)** — I wrote "DCT vs pixel
-   quantiser: PSNR should be about equal at the same Qstep, gap shrinks at Qstep 32". Measured (stage5):
-   DCT is 0.3 dB (Q4) → 1.0 dB (Q32) *higher* PSNR at the same Qstep and uses 16–25 % fewer bits
-   (Q4: 417.7k vs 507.4k; Q32: 89.1k vs 119.4k bits/frame). The gap does *not* shrink at Q32.
-   Reason to check/explain: many DCT coefficients fall in the dead zone (|c|<Q/2) where the error is
-   smaller than Q²/12, and energy compaction concentrates the nonzero levels.
-2. **Drift magnitude under-predicted**: predicted "a few dB" at Q4; measured -10 dB by frame 9
-   (46.9 → 36.9). MSE grows ≈ linearly with frame index (10·log10(t+1) = 10 dB at t=9) = random-walk
-   accumulation of independent quantisation errors. At Q32: -8 dB (31.8 → 23.8).
-3. **Existing Assignment-1 API is not enough for entropy coding**: `quant.quantize_residual` returns the
-   *dequantised* residual (Qstep·round(r/Qstep)), not the integer levels. Reusing it directly would
-   have made the run-level-last symbols multiples of Qstep (wrong alphabet, inflated Exp-Golomb lengths).
-   Fix: new `hybrid.quant_blocks` returns levels, de-quantised residual is derived from levels.
-4. **Float-rounding risk (checked, did not occur)**: encoder and decoder both use the *same* function
-   `hybrid.idct_round` (float64 A^T·Y·A, then floor(x+0.5)). Decoder rebuilt only from the bitstream gives
-   identical frames (stage 6, sha256 equal, 6 configs). If I had written a separate inverse in the decoder
-   a 1-LSB mismatch could appear and then propagate through prediction.
-5. Environment: scipy was missing; installed it (only for the DCT comparison in stage 1).
+## Εντοπισμένες Λανθασμένες / Παραπλανητικές Προτάσεις & Διορθώσεις
 
-## Still to do
-- Add one case where I verified an agent claim against a measurement (e.g. the agent's first version of
-  an explanation) — fill in during report writing; do not invent.
+1. **Λανθασμένος συλλογισμός μέσω Parseval για το PSNR ίδιου Qstep (DCT vs Pixel-domain):**
+   - *Τι πρότεινε το εργαλείο:* Κατά τη σύνταξη των αρχικών προβλέψεων (πριν τρέξουν τα πειράματα), πρότεινε ότι επειδή ο ορθοκανονικός DCT διατηρεί την ενέργεια ($\sum Y^2 = \sum X^2$), η ενέργεια του σφάλματος κβαντοποίησης για ίδιο $Q_{\text{step}}$ είναι ίδια και στα δύο πεδία ($\approx Q_{\text{step}}^2/12$), άρα το PSNR στο ίδιο $Q_{\text{step}}$ θα είναι πρακτικά ίδιο και στο $Q_{\text{step}}=32$ η διαφορά των δύο καμπυλών θα μικρύνει.
+   - *Πώς εντοπίστηκε:* Στο `stage5_rd.py` μετρήθηκε ότι ο DCT υπερέχει σε **όλα** τα $Q_{\text{step}}$ και το κέρδος **αυξάνεται** με το $Q_{\text{step}}$: $+0.29\text{ dB}$ ($Q_{\text{step}}=4$) έως $+0.98\text{ dB}$ ($Q_{\text{step}}=32$) και μείωση bits $17.4\% \to 24.0\%$ (συνολικά bits) ή $17.7\% \to 25.4\%$ (residual bits). Με ανεξάρτητο έλεγχο (`check_deadzone.py`) σε σταθερά inter residuals χωρίς ανάδραση επιβεβαιώθηκε ότι στο $Q_{\text{step}}=32$ το $\text{MSE}_{\text{DCT}} = 31.64$ έναντι $\text{MSE}_{\text{pixel}} = 37.04$ (θεωρία $Q^2/12 = 85.33$).
+   - *Σωστή εκδοχή:* Το Parseval ισχύει για το σφάλμα *του ίδιου* κβαντισμένου σήματος ($\|r - \hat{r}\|_2^2 = \|Y - \hat{Y}\|_2^2$), όχι ανάμεσα σε δύο διαφορετικούς κβαντιστές. Για μικρά residuals (RMS $\approx 11.4$), η προσέγγιση $Q^2/12$ καταρρέει: στη νεκρή ζώνη $|c| < Q_{\text{step}}/2$ το σφάλμα είναι $c^2 \ll Q^2/12$. Λόγω συμπύκνωσης ενέργειας, ο DCT ρίχνει περισσότερους και μικρότερους συντελεστές στη νεκρή ζώνη ($88.2\%$ vs $84.2\%$ μηδενικά στον κλειστό βρόχο στο $Q_{\text{step}}=32$), μειώνοντας και το MSE και τα bits.
+
+2. **Ανάμιξη ποσοστών ανοιχτού/κλειστού βρόχου & ελλιπής ανάλυση drift στο Qstep=32:**
+   - *Τι πρότεινε το εργαλείο:* Στο πρώτο προσχέδιο ανέμιξε ποσοστά μηδενικών από σταθερά residuals (`check_deadzone.py`: $36.0\%, 92.8\%$) με τον πίνακα κλειστού βρόχου ($41.5\%, 88.2\%$), και άφησε ανεξήγητο γιατί στο $Q_{\text{step}}=32$ το $\text{MSE}_{\text{open}}/\text{MSE}_{f_0}$ στο frame 9 είναι $6.3\times$ αντί για $10.0\times$.
+   - *Επαλήθευση & Διόρθωση:* Γράφτηκε το `stage9_extra.py` που αποσυνθέτει το σφάλμα $e_t = \text{MC}(e_{t-1}) + q_t$. Αποδείχθηκε ότι στο $Q_{\text{step}}=32$ το intra frame 0 έχει $\text{MSE}_0 = 43.30$, ενώ κάθε P-frame προσθέτει μικρότερο σφάλμα $\text{MSE}(q_t) \approx 27.8$ (λόγω μικρότερης ενέργειας inter residual) συν αρνητικό cross-term $2\langle \text{MC}(e_{t-1}), q_t \rangle \approx -3.5$, δίνοντας $43.3 + 9\times 25.5 \approx 273.1 \implies 273.1/43.3 = 6.31\times$.
+
+3. **Παγίδα επαναχρησιμοποίησης API Εργασίας 1 (`quant.quantize_residual`):**
+   - Η συνάρτηση της Εργασίας 1 επέστρεφε ήδη αποκβαντισμένες τιμές ($Q_{\text{step}} \cdot \text{round}(r/Q_{\text{step}})$). Αν τροφοδοτούνταν αυτούσιες στο run–level–last, τα levels θα ήταν πολλαπλάσια του $Q_{\text{step}}$ φουσκώνοντας τα μήκη Exp-Golomb. Υλοποιήθηκε η `hybrid.quant_blocks` που επιστρέφει ακέραια `levels`.

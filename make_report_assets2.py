@@ -13,11 +13,11 @@ for q in QS:
     fr = runs.get_run(q, 'dct'); s = entropy2.symbol_stats([t for f in fr for t in f['triples']]); stats[q] = s
     z = np.mean([ (f['lev'] == 0).mean() for f in fr])
     T.append(f"| {q} | {s['n_symbols']} | {s['n_distinct']} | {s['entropy']:.3f} | {s['huffman']:.3f} | {s['expgolomb']:.3f} | {s['huffman']-s['entropy']:.3f} | {s['expgolomb']-s['entropy']:.3f} | {z*100:.1f}% |")
-# Table 2: RD
+# Table 2: RD (both residual-only and total bits = residual + modes/MVDs)
 rd = json.load(open("out/hw2/stage5_rd.json"))
-T.append("\n### Πίνακας 2 – Ρυθμός–παραμόρφωση (μέσος όρος 10 frames· bits = residual μόνο)\n\n| Qstep | DCT PSNR | DCT bits/frame | Pixel PSNR | Pixel bits/frame | κέρδος bits | κέρδος PSNR |\n|---|---|---|---|---|---|---|")
+T.append("\n### Πίνακας 2 – Ρυθμός–παραμόρφωση (μέσος όρος 10 frames· residual bits & συνολικά bits)\n\n| Qstep | DCT PSNR (dB) | DCT res bits | DCT total bits | Pixel PSNR (dB) | Pixel res bits | Pixel total bits | Μείωση total bits | Κέρδος PSNR |\n|---|---|---|---|---|---|---|---|---|")
 for a, b in zip(rd['dct'], rd['pixel']):
-    T.append(f"| {a['q']} | {a['psnr']:.2f} | {a['bits_res']:.0f} | {b['psnr']:.2f} | {b['bits_res']:.0f} | {(1-a['bits_res']/b['bits_res'])*100:.1f}% | {a['psnr']-b['psnr']:+.2f} dB |")
+    T.append(f"| {a['q']} | {a['psnr']:.2f} | {a['bits_res']:.0f} | {a['bits_total']:.0f} | {b['psnr']:.2f} | {b['bits_res']:.0f} | {b['bits_total']:.0f} | {(1-a['bits_total']/b['bits_total'])*100:.1f}% | {a['psnr']-b['psnr']:+.2f} dB |")
 # Huffman vs EG actual bits per frame (triples only) at each Q
 T.append("\n### Πίνακας 3 – bits ανά frame (μόνο τριάδες): Huffman vs Exp-Golomb\n\n| Qstep | Huffman | Exp-Golomb | cbf bits | EG μετρημένο (πραγματικό ρεύμα) |\n|---|---|---|---|---|")
 for q in QS:

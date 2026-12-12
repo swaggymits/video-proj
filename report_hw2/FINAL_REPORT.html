@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+<meta charset="UTF-8">
+<title>Εργασία 2: Κωδικοποίηση του residual και κλείσιμο του βρόχου (ΑΜ: 2122211)</title>
+<style>
+  @page { size: A4; margin: 11mm 12mm; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 8.4pt; line-height: 1.31; color: #1f2937; margin: 0; padding: 0; }
+  h1 { font-size: 13pt; color: #1a365d; border-bottom: 2px solid #2b6cb0; padding-bottom: 3px; margin: 0 0 5px 0; }
+  h2 { font-size: 10.6pt; color: #1e4e8c; border-bottom: 1.5px solid #cbd5e0; padding-bottom: 2px; margin: 6px 0 4px 0; }
+  h3 { font-size: 9.2pt; color: #2d3748; margin: 5px 0 2px 0; }
+  p { margin: 2px 0 4px 0; text-align: justify; }
+  table { width: 100%; border-collapse: collapse; margin: 3px 0 4.5px 0; font-size: 7.45pt; }
+  th, td { border: 1px solid #cbd5e0; padding: 2.3px 4px; text-align: center; }
+  th { background-color: #edf2f7; color: #1a202c; font-weight: 600; }
+  tr:nth-child(even) { background-color: #f8fafc; }
+  td.left, th.left { text-align: left; }
+  blockquote { background: #f0f7ff; border-left: 3.5px solid #2b6cb0; margin: 3px 0 5px 0; padding: 3.5px 7px; font-size: 8.1pt; }
+  .img-container { text-align: center; margin: 3px 0 4.5px 0; }
+  img { max-width: 96%; border: 1px solid #e2e8f0; border-radius: 3px; }
+  .page-break { page-break-after: always; }
+  .info-box { background: #ebf8ff; border: 1px solid #90cdf4; border-radius: 5px; padding: 6px 9px; margin-bottom: 7px; font-size: 8.4pt; line-height: 1.35; }
+  ul, ol { margin: 2px 0 4px 15px; padding: 0; }
+  li { margin-bottom: 2px; text-align: justify; }
+  code { font-family: ui-monospace, Menlo, Monaco, monospace; font-size: 7.8pt; background: #edf2f7; padding: 0.5px 3px; border-radius: 2px; }
+  .mat-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 5px 0; }
+  .mat-card { border: 1px solid #cbd5e0; border-radius: 4px; padding: 4px 6px; background: #f8fafc; }
+  .mat-card .title { font-weight: 600; font-size: 7.8pt; color: #1e4e8c; text-align: center; margin-bottom: 2px; }
+  .mat-table { width: 100%; margin: 0; font-size: 7.5pt; font-family: ui-monospace, Menlo, monospace; }
+  .mat-table td { padding: 1.5px 3px; border: 1px solid #e2e8f0; background: #fff; }
+  .bit-box { background: #f8fafc; border: 1px solid #cbd5e0; border-radius: 4px; padding: 5px 8px; margin: 4px 0; font-size: 8.1pt; }
+</style>
+</head>
+<body>
+
+<!-- ==================== PAGE 1 ==================== -->
+<div class="info-box">
+  <strong>Τεχνικές Συμπίεσης Βίντεο — Εργασία 2: Κωδικοποίηση του residual και κλείσιμο του βρόχου</strong><br>
+  <strong>Ονοματεπώνυμο:</strong> Παναγιώτης Μητσάγγας &nbsp;|&nbsp; <strong>Αριθμός Μητρώου (ΑΜ):</strong> <code>2122211</code> (&beta; = 1, &alpha; = 1)<br>
+  <strong>Εξατομικευμένες &amp; Κοινές Παράμετροι:</strong> Ακολουθία: <code>bus</code> (CIF 352&times;288, YUV 4:2:0, 8-bit, πρώτα 10 frames 0–9, μόνο επίπεδο φωτεινότητας Y) &bull; Block Intra &amp; DCT: <code>4&times;4</code> &bull; Block Εκτίμησης Κίνησης: <code>B = 8&times;8</code> (&beta;=1 περιττό), Εύρος αναζήτησης: <code>&plusmn;16</code> pixels &bull; Βασική τιμή: <code>&lambda;₁ = 1 + ((1+1) mod 4) = 3</code> &bull; Τιμές &lambda; Εργασίας 1: <code>{0, 3, 12, 48}</code> &bull; <strong>Τιμή &lambda; στον βρόχο Εργασίας 2:</strong> <code>4&lambda;₁ = 12</code> &bull; Βήματα κβαντοποίησης Μέρους Δ: <code>Qstep &isin; {4, 8, 16, 32}</code> &bull; Πείραμα ολίσθησης (Μέρος Ε): <code>Qstep &isin; {4, 32}</code>.<br>
+  <strong>Δήλωση Κώδικα Πρόβλεψης:</strong> Χρησιμοποιήθηκε αυτούσιος ο πλήρης κώδικας πρόβλεψης της Εργασίας 1 (Intra 4&times;4 V/H/DC και Full Search 8&times;8 με RDO &lambda;=12 και median MVP) — <strong>όχι</strong> η εφεδρική πρόβλεψη.
+</div>
+
+<p><strong>Αρχιτεκτονική Bitstream:</strong> Κάθε block 4&times;4 του residual μετασχηματίζεται με τον ορθοκανονικό DCT (<code>Y = A&middot;X&middot;Aᵀ</code>), κβαντίζεται σε ακέραια levels <code>round_half_away(Y / Qstep)</code>, διατάσσεται σε σειρά zig-zag και μετατρέπεται σε τριάδες <code>(run, level, last)</code>. Στο δυαδικό ρεύμα εγγράφεται 1 bit <em>coded-block-flag</em> (<code>cbf=0</code> αν όλοι οι 16 συντελεστές είναι 0, αλλιώς <code>cbf=1</code>) ακολουθούμενο ανά τριάδα από <code>ue(run) &middot; se(level) &middot; 1-bit last</code> (Exp-Golomb τάξης 0). Στο I-frame (frame 0) ανά block προηγείται το <code>ue(mode)</code>, ενώ στα P-frames (frames 1–9) προηγούνται όλα τα <code>se(MVD_x), se(MVD_y)</code> και έπονται τα 6.336 blocks 4&times;4 του residual.</p>
+
+<h2>Μέρος Δ: Μετασχηματισμός, Κβαντοποίηση, Κωδικοποίηση Εντροπίας (60%)</h2>
+
+<blockquote>
+  <strong>Προβλέψτε πρώτα (καταγράφηκε πριν από την εκτέλεση των πειραμάτων):</strong>
+  <ul>
+    <li><strong>Ενέργεια DCT:</strong> Ο DCT <em>δεν</em> θα μειώσει την ενέργεια του residual. Επειδή είναι ορθοκανονικός μετασχηματισμός, διατηρεί την ολική ενέργεια (θεώρημα Parseval: &Sigma;Y&sup2; = &Sigma;X&sup2;) και απλώς την αναδιανέμει σε λίγους συντελεστές.</li>
+    <li><strong>Συγκέντρωση ενέργειας:</strong> Στα αρχικά pixels αναμένω πολύ υψηλή συγκέντρωση (90–95% στους πρώτους 3–6 συντελεστές zig-zag) λόγω ισχυρής συνιστώσας DC και χωρικής ομαλότητας. Στα inter residuals, όπου η πρόβλεψη έχει ήδη αφαιρέσει τη μέση τιμή και τις ομαλές δομές αφήνοντας ακμές και θόρυβο, αναμένω αισθητά μικρότερη ποσοστιαία συγκέντρωση (~60–80% στους πρώτους 6 συντελεστές), με τα intra residuals ενδιάμεσα.</li>
+    <li><strong>Καμπύλες PSNR–bits (DCT vs προσωρινός κβαντιστής):</strong> Αναμένω η καμπύλη του DCT να υπερέχει στα Qstep 4, 8, 16 χάρη στα μεγάλα runs μηδενικών στις υψηλές συχνότητες, αλλά στο Qstep=32 η διαφορά να μικρύνει ή να εξαλειφθεί επειδή το residual είναι ήδη μικρό. Θεώρησα επίσης ότι για το <em>ίδιο</em> Qstep το PSNR θα είναι σχεδόν ίδιο και στα δύο πεδία (υποθέτοντας ίδια ενέργεια σφάλματος κβαντοποίησης) και ότι το κέρδος θα εμφανιστεί μόνο στα bits.</li>
+  </ul>
+</blockquote>
+
+<h3>1. Επαλήθευση Πίνακα A &amp; Συγκέντρωση Ενέργειας (Energy Compaction)</h3>
+<p>Κατασκευάστηκε από τον ορισμό ο πίνακας <code>A</code> (4&times;4) με <code>A[k,i] = c(k) cos((2i+1)k&pi;/8)</code>. Επαληθεύτηκε αριθμητικά η ορθοκανονικότητα <code>max|A&middot;Aᵀ &minus; I| = 2.22&times;10⁻¹⁶</code> και η ταύτιση του <code>Y = A&middot;X&middot;Aᵀ</code> με το <code>scipy.fft.dctn(X, norm='ortho')</code> σε 10.000 τυχαία blocks (<code>max|&Delta;| = 2.84&times;10⁻¹³</code>). Στα πραγματικά δεδομένα επαληθεύτηκε ακριβώς το θεώρημα Parseval: π.χ. για το intra residual του Frame 0 η ολική ενέργεια είναι <code>3.4204&times;10⁷</code> τόσο στο πεδίο των pixels όσο και στο πεδίο DCT.</p>
+
+<table>
+  <tr>
+    <th>Πρώτοι k συντελεστές (zig-zag)</th>
+    <th>Αρχικά Pixels (Frames 0–9) [DCT]</th>
+    <th>Intra Residual (Frame 0) [DCT]</th>
+    <th>Inter Residual (Frames 1–9) [DCT]</th>
+    <th>Inter Residual χωρίς DCT (πεδίο pixels)</th>
+  </tr>
+  <tr><td><b>k = 1 (DC)</b></td><td>92.85%</td><td>27.53%</td><td>24.32%</td><td>6.70%</td></tr>
+  <tr><td><b>k = 3</b></td><td>97.28%</td><td>59.93%</td><td>52.67%</td><td>19.20%</td></tr>
+  <tr><td><b>k = 6</b></td><td><b>99.15%</b></td><td><b>83.85%</b></td><td><b>78.34%</b></td><td>37.60%</td></tr>
+  <tr><td><b>k = 10</b></td><td>99.81%</td><td>95.91%</td><td>93.20%</td><td>62.60%</td></tr>
+  <tr><td><b>Μέση ενέργεια / δείγμα</b></td><td><b>7,168.0</b></td><td><b>337.4</b></td><td><b>129.9</b></td><td><b>129.9</b></td></tr>
+</table>
+
+<div class="img-container">
+  <img src="../out/hw2/energy_compaction.png" style="max-height: 158px;" alt="Energy Compaction">
+  <br><small><b>Σχήμα Δ.1:</b> Αθροιστικό ποσοστό ενέργειας στους πρώτους <i>k</i> συντελεστές zig-zag (με DCT έναντι χωρίς μετασχηματισμό) στην ακολουθία <code>bus</code>.</small>
+</div>
+
+<p><strong>Σύγκριση Πρόβλεψης &amp; Αποτελέσματος (Δ.1):</strong> Η πρόβλεψη για τη διατήρηση της ενέργειας επιβεβαιώθηκε ακριβώς. Στα αρχικά pixels η συγκέντρωση ήταν ακόμη υψηλότερη από την εκτίμηση (99.15% στους 6 πρώτους αντί 90–95%), διότι η μη μηδενική φωτεινότητα (μέση ενέργεια 7,168/δείγμα) δίνει τεράστιο όρο DC (92.85% στον <i>k</i>=1). Αντίθετα, η πρόβλεψη αφαιρεί το DC και μειώνει τη μέση ενέργεια κατά <b>21&times;</b> (intra: 337.4) έως <b>55&times;</b> (inter: 129.9)· πάνω σε αυτό το υπόλειμμα, η συγκέντρωση του DCT έπεσε ακριβώς εντός της πρόβλεψης (78.34% στους 6 πρώτους για inter, έναντι μόλις 37.60% χωρίς μετασχηματισμό).</p>
+
+<div class="page-break"></div>
+
+<!-- ==================== PAGE 2 ==================== -->
+<h3>2. Κβαντοποίηση, Εντροπία (Huffman vs Exp-Golomb) &amp; Καμπύλες Ρυθμού–Παραμόρφωσης</h3>
+<p>Τα residuals του κλειστού βρόχου (&lambda;=12) κβαντίστηκαν με <code>Qstep &isin; {4, 8, 16, 32}</code>. Από τις παραγόμενες τριάδες <code>(run, level, last)</code> όλων των 10 frames υπολογίστηκαν η εμπειρική εντροπία <i>H</i>, ο βέλτιστος προθεματικός κώδικας Huffman (δική μας υλοποίηση δέντρου/κανονικού κώδικα στο <code>entropy2.py</code>) και το μήκος Exp-Golomb (Πίνακας Δ.2). Στη συνέχεια μετρήθηκαν τα bits ανά frame (τόσο μόνο για το residual όσο και τα <b>συνολικά bits</b> = residual + modes/MVDs) και το PSNR φωτεινότητας σε σύγκριση με τον προσωρινό κβαντιστή στο πεδίο των pixels (Πίνακας Δ.3 &amp; Σχήμα Δ.2).</p>
+
+<table>
+  <tr>
+    <th>Qstep</th>
+    <th>Πλήθος τριάδων (10 frames)</th>
+    <th>Διακριτά σύμβολα</th>
+    <th>Εντροπία H (bits/σύμβ.)</th>
+    <th>Huffman <span style="text-decoration:overline">L</span> (bits/σύμβ.)</th>
+    <th>Exp-Golomb (bits/σύμβ.)</th>
+    <th><span style="text-decoration:overline">L</span>_Huff &minus; H</th>
+    <th><span style="text-decoration:overline">L</span>_EG &minus; H</th>
+    <th>Huffman bits/frame (τριάδες)</th>
+    <th>EG bits/frame (τριάδες)</th>
+    <th>Μηδενικοί συντ. DCT (κλειστός)</th>
+  </tr>
+  <tr><td><b>4</b></td><td>592,581</td><td>489</td><td>4.839</td><td>4.879</td><td>6.943</td><td>0.039</td><td>2.103</td><td>289,097</td><td>411,411</td><td>41.5%</td></tr>
+  <tr><td><b>8</b></td><td>405,957</td><td>350</td><td>4.753</td><td>4.789</td><td>6.762</td><td>0.036</td><td>2.009</td><td>194,423</td><td>274,526</td><td>60.0%</td></tr>
+  <tr><td><b>16</b></td><td>240,395</td><td>241</td><td>4.769</td><td>4.813</td><td>6.777</td><td>0.044</td><td>2.008</td><td>115,699</td><td>162,927</td><td>76.3%</td></tr>
+  <tr><td><b>32</b></td><td>119,548</td><td>165</td><td>4.854</td><td>4.880</td><td>6.921</td><td>0.026</td><td>2.067</td><td>58,338</td><td>82,737</td><td>88.2%</td></tr>
+</table>
+<p style="font-size: 7.8pt; margin-top: -3px;"><i>Σημείωση:</i> Το πραγματικό ρεύμα residual περιλαμβάνει επιπλέον <code>6,336 bits/frame</code> για το 1-bit <code>cbf</code> ανά block 4&times;4 (π.χ. στο Qstep=8: 274,526 + 6,336 = 280,862 residual bits/frame) και κατά μέσο όρο ~6,660 bits/frame για modes (frame 0) και MVDs (frames 1–9).</p>
+
+<table>
+  <tr>
+    <th>Qstep</th>
+    <th>DCT PSNR-Y (dB)</th>
+    <th>DCT Residual bits/frame</th>
+    <th>DCT Συνολικά bits/frame</th>
+    <th>Pixel PSNR-Y (dB)</th>
+    <th>Pixel Residual bits/frame</th>
+    <th>Pixel Συνολικά bits/frame</th>
+    <th>Μηδενικοί συντ. Pixel (κλειστός)</th>
+    <th>Μείωση Συνολικών (Res.) bits</th>
+    <th>Κέρδος PSNR (ίδιο Qstep)</th>
+  </tr>
+  <tr><td><b>4</b></td><td><b>46.73</b></td><td>417,747</td><td>424,387</td><td>46.44</td><td>507,429</td><td>514,065</td><td>27.5%</td><td>&minus;17.4% (&minus;17.7%)</td><td><b>+0.29 dB</b></td></tr>
+  <tr><td><b>8</b></td><td><b>41.22</b></td><td>280,862</td><td>287,522</td><td>40.91</td><td>352,245</td><td>358,892</td><td>48.7%</td><td>&minus;19.9% (&minus;20.3%)</td><td><b>+0.30 dB</b></td></tr>
+  <tr><td><b>16</b></td><td><b>36.03</b></td><td>169,263</td><td>175,987</td><td>35.28</td><td>219,902</td><td>226,636</td><td>68.8%</td><td>&minus;22.3% (&minus;23.0%)</td><td><b>+0.75 dB</b></td></tr>
+  <tr><td><b>32</b></td><td><b>31.27</b></td><td>89,073</td><td>96,071</td><td>30.29</td><td>119,391</td><td>126,332</td><td>84.2%</td><td><b>&minus;24.0% (&minus;25.4%)</b></td><td><b>+0.98 dB</b></td></tr>
+</table>
+
+<div class="img-container">
+  <img src="../out/hw2/rd_curves.png" style="max-height: 168px;" alt="RD Curves DCT vs Pixel">
+  <br><small><b>Σχήμα Δ.2:</b> Καμπύλες PSNR–bits για DCT 4&times;4 έναντι προσωρινού κβαντιστή στο πεδίο των pixels: αριστερά με τα bits του residual, δεξιά με τα <b>συνολικά bits ανά frame</b> (residual + modes/MVDs).</small>
+</div>
+
+<p><strong>Σύγκριση Πρόβλεψης &amp; Αποτελέσματος (Δ.2–Δ.5):</strong> Οι προβλέψεις για τη σχέση εντροπίας &le; Huffman &lt; Exp-Golomb επιβεβαιώθηκαν πλήρως (ο Huffman απέχει μόλις 0.026–0.044 bits/σύμβολο από το <i>H</i>). Αντίθετα, <b>διαψεύστηκαν δύο σημεία</b> της πρόβλεψής μου για τις καμπύλες RD: (α) η υπεροχή του DCT <em>δεν</em> μίκρυνε στο Qstep=32, αλλά <b>μεγάλωσε</b> (μείωση συνολικών bits από 17.4% στο Qstep=4 σε 24.0% στο Qstep=32, ή 25.4% στα residual bits), και (β) για το <em>ίδιο</em> Qstep το PSNR του DCT δεν ήταν ίσο με του pixel-domain, αλλά συστηματικά υψηλότερο κατά <b>+0.29 έως +0.98 dB</b>. Η φυσική αιτία αναλύεται στην Ερώτηση «Γιατί» #2.</p>
+
+<h3>3. Απαντήσεις στις Ερωτήσεις «Γιατί» του Μέρους Δ</h3>
+<ul>
+  <li><strong>1. Αν ο μετασχηματισμός είναι αντιστρέψιμος, πού ακριβώς γίνεται η συμπίεση;</strong><br>
+  Ο ίδιος ο DCT δεν συμπιέζει: μετατρέπει 16 αριθμούς σε 16 πραγματικούς συντελεστές με ακριβώς την ίδια ενέργεια (π.χ. <code>3.4204&times;10⁷</code> στο Frame 0). Η συμπίεση συντελείται σε δύο επόμενα στάδια: (α) στην <b>κβαντοποίηση</b> (το μοναδικό μη αντιστρέψιμο/απωλεστικό βήμα), η οποία μηδενίζει τους μικρούς συντελεστές (στον κλειστό βρόχο μηδενίζει το <b>60.0%</b> των συντελεστών στο Qstep=8 και το <b>88.2%</b> στο Qstep=32), και (β) στην <b>κωδικοποίηση εντροπίας + run–level–last</b> (μη απωλεστικό βήμα), που ομαδοποιεί σειρές μηδενικών σε ένα σύμβολο <code>run</code> (ή 1 bit <code>cbf=0</code> για ολόκληρο μηδενικό block) και αναθέτει λίγα bits στις συχνές μικρές τιμές. Ο ρόλος του DCT είναι η <em>αποσυσχέτιση</em>: συγκεντρώνει το 78.3% της ενέργειας του inter residual στους 6 πρώτους συντελεστές ώστε οι υπόλοιποι 10 να πέσουν στη νεκρή ζώνη <code>|c| &lt; Qstep/2</code>.</li>
+
+  <li><strong>2. Σύγκριση των δύο καμπυλών (ίδιος ρυθμός &amp; μεταβολή από μικρό σε μεγάλο Qstep):</strong><br>
+  Για <b>τον ίδιο συνολικό ρυθμό</b> ο DCT δίνει δραματικά ανώτερη ποιότητα σε όλο το εύρος: με γραμμική παρεμβολή στην καμπύλη συνολικών bits (Σχήμα Δ.2 δεξιά), στα <code>358.9 kbits/frame</code> (όπου ο pixel κβαντιστής με Qstep=8 πετυχαίνει 40.91 dB) ο DCT δίνει <b>44.09 dB (+3.18 dB)</b>· στα <code>226.6 kbits/frame</code> (pixel Qstep=16, 35.28 dB) ο DCT δίνει <b>38.38 dB (+3.10 dB)</b>· και στα <code>126.3 kbits/frame</code> (pixel Qstep=32, 30.29 dB) ο DCT δίνει <b>33.07 dB (+2.78 dB)</b>. Από μικρό σε μεγάλο Qstep η σχετική υπεροχή του DCT σε ποσοστό εξοικονόμησης bits και σε PSNR ίδιου Qstep <b>αυξάνεται</b> (+0.29 dB &rarr; +0.98 dB). Αυτό συμβαίνει επειδή η ασυμπτωτική προσέγγιση σφάλματος <code>Qstep&sup2;/12</code> ισχύει μόνο όταν το σήμα είναι πολύ μεγαλύτερο από το Qstep. Στα inter residuals η μέση ενέργεια είναι μόλις 129.9 (RMS &approx; 11.4). Όταν ένας συντελεστής πέφτει στη νεκρή ζώνη <code>(&minus;Qstep/2, +Qstep/2)</code>, κβαντίζεται στο 0 και το τετραγωνικό σφάλμα του είναι <code>c&sup2;</code>, πολύ μικρότερο από <code>Qstep&sup2;/12</code>. Ελέγχοντας τα δύο πεδία πάνω στα <em>ίδια</em> σταθερά inter residuals χωρίς βρόχο ανάδρασης (<code>check_deadzone.py</code>, frames 1–9), στο Qstep=32 (όπου <code>Q&sup2;/12 = 85.33</code>) το πραγματικό MSE είναι <b>31.64</b> για τον DCT (92.8% μηδενικά) έναντι <b>37.04</b> για το pixel-domain (91.0% μηδενικά). Επειδή ο DCT μαζεύει την ενέργεια σε λίγες αιχμές, οι συντελεστές που «καταπίνει» η νεκρή ζώνη έχουν μικρότερο πλάτος από τα ακατέργαστα δείγματα residual, δίνοντας μικρότερο MSE, το οποίο στον κλειστό βρόχο βελτιώνει επιπλέον και την πρόβλεψη του επόμενου frame.</li>
+
+  <li><strong>3. Γιατί η σάρωση zig-zag δημιουργεί μεγάλα runs από μηδενικά (πραγματικό block πριν &amp; μετά):</strong><br>
+  Στον δισδιάστατο πίνακα DCT 4&times;4, η χωρική συχνότητα αυξάνεται από το <code>(0,0)</code> (DC, πάνω αριστερά) προς το <code>(3,3)</code> (υψηλότερη οριζόντια/κάθετη συχνότητα, κάτω δεξιά). Επειδή οι υψηλές συχνότητες έχουν πολύ μικρό πλάτος, μετά τη διαίρεση με το Qstep μηδενίζονται σχεδόν όλες. Η διαγώνια σάρωση zig-zag διατάσσει τους συντελεστές κατά αύξουσα συνολική συχνότητα <code>(u+v)</code>, τοποθετώντας τους μη μηδενικούς όρους στην αρχή του διανύσματος 1&times;16 και συγκεντρώνοντας τα μηδενικά σε μεγάλα συνεχή runs (ιδίως στην ουρά, η οποία κόβεται εντελώς με <code>last=1</code>).<br>
+  <em>Παράδειγμα από την εκτέλεσή μας (<code>bus</code>, Frame 5, block <code>x=160, y=80</code>, Qstep=8):</em> Το residual 4&times;4 κατά γραμμές είναι <code>[&minus;29, &minus;33, &minus;32, &minus;30; 1, 3, 1, 1; 0, &minus;1, 0, 0; &minus;1, &minus;1, 0, 0]</code> (έντονη οριζόντια ακμή στην πρώτη γραμμή). Σε διάταξη zig-zag:<br>
+  &bull; <b>Πριν την κβαντοποίηση (DCT):</b> <code>[&minus;30.2, &minus;0.1, &minus;38.9, &minus;32.8, 1.1, 1.3, 0.3, 1.6, &minus;0.4, &minus;18.8, &minus;0.2, 1.8, &minus;0.2, 1.0, 1.8, 1.4]</code> (16 μη μηδενικές τιμές — η ενέργεια βρίσκεται αποκλειστικά στις κάθετες συχνότητες της 1ης στήλης του DCT).<br>
+  &bull; <b>Μετά την κβαντοποίηση (Qstep=8):</b> <code>[&minus;4, 0, &minus;5, &minus;4, 0, 0, 0, 0, 0, &minus;2, 0, 0, 0, 0, 0, 0]</code> (12 από τους 16 όρους έγιναν 0!).<br>
+  Παράγονται μόλις 4 τριάδες: <code>(0,&minus;4,0), (1,&minus;5,0), (0,&minus;4,0), (5,&minus;2,1)</code> (41 bits μαζί με το <code>cbf=1</code>), όπου το ενδιάμεσο run 5 μηδενικών κωδικοποιείται με ένα σύμβολο και τα 6 τελευταία μηδενικά δεν μεταδίδονται καθόλου χάρη στο <code>last=1</code>.</li>
+
+  <li><strong>4. Γιατί ο κώδικας Huffman είναι καλύτερος από τον Exp-Golomb εδώ, αλλά οι πραγματικοί codecs δεν στέλνουν πίνακες Huffman ανά ακολουθία (Διάλεξη 4):</strong><br>
+  Στο Qstep=8 ο Huffman απαιτεί <b>4.789 bits/σύμβολο</b> έναντι <b>6.762 bits/σύμβολο</b> του Exp-Golomb (194,423 έναντι 274,526 bits/frame, δηλ. <b>&minus;29.2%</b>). Οι λόγοι είναι τρεις: (α) ο Huffman κατασκευάστηκε πάνω στις <em>ακριβείς εμπειρικές πιθανότητες</em> της συγκεκριμένης ακολουθίας, ενώ ο Exp-Golomb υποθέτει σταθερή κατανομή· (β) ο Huffman κωδικοποιεί <b>από κοινού ολόκληρη την τριάδα</b> <code>(run, level, last)</code> εκμεταλλευόμενος την ισχυρή αμοιβαία συσχέτιση των τριών πεδίων (π.χ. μεγάλο <code>run</code> εμφανίζεται σχεδόν πάντα με <code>|level|=1</code>), ενώ ο δικός μας Exp-Golomb κωδικοποιεί ανεξάρτητα τα τρία πεδία· (γ) το <code>last</code> κοστίζει υποχρεωτικά 1 bit στον EG παρότι <code>P(last=1) = 0.150</code> (εντροπία 0.61 bit), και το <code>|level|=1</code> έχει πιθανότητα <code>0.702</code> (~0.351 για +1 και &minus;1) αλλά στον <code>se</code> παίρνει 3 bits (υπονοώντας πιθανότητα 1/8 = 0.125).<br>
+  Παρ' όλα αυτά, όπως εξηγείται στη <b>Διάλεξη 4</b>, οι πραγματικοί κωδικοποιητές βίντεο <em>δεν</em> στέλνουν προσαρμοσμένους πίνακες Huffman ανά ακολουθία διότι: (1) απαιτούν <b>δύο περάσματα</b> (πρώτα συλλογή στατιστικών όλης της ακολουθίας, μετά κωδικοποίηση), κάτι απαγορευτικό για real-time/streaming εφαρμογές χαμηλής καθυστέρησης· (2) απαιτούν <b>overhead μετάδοσης και αποθήκευσης του πίνακα</b> (εδώ έως 489 διακριτές τριάδες, ενώ με μεγαλύτερα blocks το αλφάβητο εκρήγνυται σε χιλιάδες συνδυασμούς)· (3) οι στατιστικές <b>μεταβάλλονται δυναμικά</b> από σκηνή σε σκηνή και από block σε block. Γι' αυτό τα πρότυπα χρησιμοποιούν είτε προκαθορισμένους πίνακες (VLC/CAVLC) είτε καθολικούς κώδικες όπως ο Exp-Golomb που παράγονται <em>on-the-fly</em> αλγοριθμικά χωρίς αποθηκευμένους πίνακες.</li>
+
+  <li><strong>5. Γιατί ο Exp-Golomb δίνει σύντομους κώδικες στις μικρές τιμές &amp; ιδανική κατανομή vs μετρημένη:</strong><br>
+  Ο μη προσημασμένος Exp-Golomb τάξης 0 γράφει το <code>k+1</code> σε δυαδική μορφή μήκους <code>m+1</code> bits (όπου <code>m = &lfloor;log₂(k+1)&rfloor;</code>) και προτάσσει <code>m</code> μηδενικά, δίνοντας μήκος <code>L(k) = 2&lfloor;log₂(k+1)&rfloor; + 1</code>. Έτσι το <code>k=0</code> παίρνει <b>1 bit</b> (<code>1</code>), τα <code>k &isin; {1,2}</code> παίρνουν <b>3 bits</b>, τα <code>k &isin; {3..6}</code> παίρνουν <b>5 bits</b> κ.ο.κ. (και μέσω της απεικόνισης <code>0&rarr;0, +1&rarr;1, &minus;1&rarr;2, +2&rarr;3, &minus;2&rarr;4</code> οι μικρές προσημασμένες τιμές κοντά στο 0 παίρνουν επίσης τους βραχύτερους κώδικες). Ένας προθεματικός κώδικας μήκους <code>L(k)</code> είναι βέλτιστος κατά Shannon όταν <code>P*(k) = 2⁻ᴸ⁽ᵏ⁾ = 2⁻⁽²&lfloor;log₂(k+1)&rfloor;+1⁾</code>, δηλαδή για μια κλιμακωτή κατανομή νόμου δύναμης που φθίνει ασυμπτωτικά ως <code>~ 1 / (2(k+1)&sup2;)</code> (<code>P*(0)=0.5, P*(1)=P*(2)=0.125, P*(3..6)=0.03125</code>). Όπως φαίνεται στο <b>Σχήμα Δ.3</b> (Qstep=8), η μετρημένη μας κατανομή μοιάζει ποιοτικά (είναι αυστηρά μονότονα φθίνουσα με βαριά ουρά), αλλά είναι <b>πολύ πιο αιχμηρή στις πρώτες τιμές</b>: μετρήσαμε <code>P(run=0) = 0.628 &gt; 0.50</code> και <code>P(|level|=1) = 0.702</code> έναντι <code>P*(+1)+P*(&minus;1) = 0.25</code> (ενώ <code>level=0</code> δεν εμφανίζεται ποτέ στις τριάδες, οπότε το 1-bit codeword <code>se(0)='1'</code> μένει αχρησιμοποίητο!). Αυτή ακριβώς η αναντιστοιχία (ιδίως το χαμένο codeword <code>level=0</code> που κοστίζει ~1 bit ανά τριάδα) εξηγεί τα ~2.0 επιπλέον bits/σύμβολο του EG έναντι της εντροπίας.</li>
+</ul>
+
+<div class="img-container">
+  <img src="../out/hw2/symbol_distributions.png" style="max-height: 132px;" alt="Symbol Distributions">
+  <br><small><b>Σχήμα Δ.3:</b> Μετρημένη κατανομή πιθανοτήτων έναντι της υπονοούμενης κατανομής 2⁻ᴸ του Exp-Golomb για <code>run</code> και <code>|level|</code> (Qstep=8, λογαριθμική κλίμακα), και ιστόγραμμα μηκών κώδικα Huffman των 350 διακριτών συμβόλων.</small>
+</div>
+
+<ul>
+  <li><strong>6. Πόσο απέχει ο Huffman από την εντροπία &amp; γιατί η αριθμητική κωδικοποίηση κλείνει την απόσταση:</strong><br>
+  Ο κώδικας Huffman απέχει ελάχιστα από την εντροπία <i>H</i>: μόλις <b>0.026 έως 0.044 bits/σύμβολο</b> (0.5%–0.9%) σε όλα τα Qstep (π.χ. στο Qstep=8: <code>H = 4.753</code>, <code><span style="text-decoration:overline">L</span>_Huff = 4.789</code>, διαφορά <code>0.036 bits</code>), ικανοποιώντας το θεώρημα <code>H &le; <span style="text-decoration:overline">L</span> &lt; H + 1</code>. Το μικρό αυτό χάσμα υπάρχει επειδή ο Huffman υποχρεούται να αναθέσει <b>ακέραιο αριθμό bits</b> σε κάθε μεμονωμένο σύμβολο, ενώ το βέλτιστο πληροφοριακό περιεχόμενο <code>&minus;log₂ P(s)</code> είναι γενικά μη ακέραιο (το σφάλμα στρογγυλοποίησης γίνεται έντονο όταν ένα σύμβολο έχει πολύ μεγάλη πιθανότητα <code>p &gt; 0.5</code>, οπότε καθηλώνεται σε τουλάχιστον 1 bit· εδώ η πιο συχνή τριάδα <code>(0, 1, 0)</code> έχει <code>p &approx; 0.19</code>, γι' αυτό η απόκλιση είναι μόνο 0.036 bits). Η <b>αριθμητική κωδικοποίηση</b> (π.χ. CABAC στα H.264/HEVC) καταργεί τον περιορισμό «ένα ακέραιο codeword ανά σύμβολο»: αντιστοιχίζει ολόκληρη την ακολουθία <i>N</i> συμβόλων σε ένα υποδιάστημα του <code>[0, 1)</code> πλάτους ίσου με το γινόμενο των πιθανοτήτων τους, επιτυγχάνοντας ουσιαστικά <b>κλασματικό αριθμό bits ανά σύμβολο</b> και προσεγγίζοντας την εντροπία με overhead το πολύ 2 bits σε <em>ολόκληρο το μήνυμα</em> (<code>&lt; 2/N</code> bits/σύμβολο &rarr; 0).</li>
+</ul>
+
+<div class="page-break"></div>
+
+<!-- ==================== PAGE 4 ==================== -->
+<h2>Μέρος Ε: Το Κλείσιμο του Βρόχου (20%)</h2>
+
+<blockquote>
+  <strong>Προβλέψτε πρώτα (καταγράφηκε πριν από την εκτέλεση των πειραμάτων):</strong>
+  <ul>
+    <li><strong>Ανακατασκευή αποκωδικοποιητή:</strong> Αναμένω η ανακατασκευή του αποκωδικοποιητή να είναι <b>bit-identical</b> με του κωδικοποιητή, εφόσον και οι δύο πλευρές εκτελούν ακριβώς την ίδια αριθμητική αντίστροφου DCT και στρογγυλοποίησης (μοναδικός πιθανός κίνδυνος: απόκλιση 1 LSB λόγω floating-point στον IDCT αν γραφούν διαφορετικές συναρτήσεις).</li>
+    <li><strong>Πείραμα ολίσθησης (drift) &amp; επίδραση Qstep:</strong> Στο Frame 0 (Intra) οι δύο εκδοχές θα έχουν ακριβώς το ίδιο PSNR. Στα επόμενα frames (1–9), το PSNR του κλειστού βρόχου θα παραμείνει σχεδόν επίπεδο, ενώ στην εκδοχή ανοιχτού βρόχου (πρόβλεψη από τα <em>αρχικά</em> frames) το PSNR στον αποκωδικοποιητή θα <b>πέφτει συνεχώς από frame σε frame</b> λόγω συσσώρευσης σφάλματος αναφοράς. Αναμένω στο μικρό Qstep=4 αργή και μικρή πτώση («λίγα dB» στα 10 frames) και στο μεγάλο Qstep=32 γρήγορη και μεγάλη πτώση (&gt; 5 dB έως το frame 9).</li>
+  </ul>
+</blockquote>
+
+<h3>1. Υλοποίηση Αυτόνομου Αποκωδικοποιητή &amp; Επαλήθευση Bit-Identical Ανακατασκευής</h3>
+<p>Υλοποιήθηκε ο πλήρης αποκωδικοποιητής στο <code>decoder.py</code>, ο οποίος δέχεται <b>αποκλειστικά τη δυαδική συμβολοσειρά</b> (<code>'0'/'1'</code>) κάθε frame (καθώς και τις παραμέτρους header <code>Qstep, domain, B</code>) χωρίς καμία πρόσβαση στην εσωτερική κατάσταση του κωδικοποιητή: αποκωδικοποιεί σειριακά τα Exp-Golomb σύμβολα (<code>ue/se</code>), ανασυνθέτει τα MV μέσω του ίδιου <code>median_mvp</code>, εκτελεί αντίστροφο run–level–last και αντίστροφο zig-zag, πολλαπλασιάζει με <code>Qstep</code>, εφαρμόζει την κοινή συνάρτηση αντίστροφου DCT <code>idct_round(Y&#770;) = &lfloor;Aᵀ&middot;Y&#770;&middot;A + 0.5&rfloor;</code> και προσθέτει την πρόβλεψη με clipping στο <code>[0, 255]</code>.</p>
+<p>Ο έλεγχος (<code>stage6_decoder_check.py</code>) εκτελέστηκε και για τα 10 frames σε 6 συνδυασμούς (DCT με Qstep 4, 8, 16, 32 και Pixel-domain με Qstep 8, 32). Σε <b>όλες τις περιπτώσεις (60/60 frames)</b> μετρήθηκε <code>max|recon_enc &minus; recon_dec| = 0</code> και <b>ταυτόσημο αποτύπωμα SHA-256</b> (π.χ. για DCT Qstep=8: συνολικό ρεύμα <code>2,875,215 bits</code>, <code>sha256 = 10/10 bit-identical</code>, με πλήρη κατανάλωση όλων των bits μέχρι το τελευταίο).</p>
+
+<h3>2. Πείραμα Ολίσθησης (Drift): Κλειστός Βρόχος vs Πρόβλεψη από Αρχικά Frames</h3>
+<p>Κατασκευάστηκε δεύτερη εκδοχή του κωδικοποιητή (<code>drift=True</code> στο <code>hybrid.encode_sequence</code>) όπου η εκτίμηση και αντιστάθμιση κίνησης των P-frames προβλέπουν από το <b>αρχικό</b> προηγούμενο frame <code>Y_{t&minus;1}</code> αντί του ανακατασκευασμένου <code>Y&#770;_{t&minus;1}</code>. Και τα δύο παραγόμενα bitstreams αποκωδικοποιήθηκαν με τον <b>ίδιο</b> αποκωδικοποιητή (<code>stage7_drift.py</code>):</p>
+
+<table>
+  <tr>
+    <th>Qstep</th>
+    <th class="left">Εκδοχή Κωδικοποιητή</th>
+    <th>f0 (I)</th><th>f1</th><th>f2</th><th>f3</th><th>f4</th><th>f5</th><th>f6</th><th>f7</th><th>f8</th><th>f9</th>
+    <th>&Delta;PSNR (f9&minus;f0)</th>
+  </tr>
+  <tr><td><b>4</b></td><td class="left"><b>Κλειστός βρόχος (από ανακατ.)</b></td><td>46.91</td><td>46.77</td><td>46.74</td><td>46.72</td><td>46.70</td><td>46.70</td><td>46.71</td><td>46.71</td><td>46.70</td><td><b>46.68</b></td><td>&minus;0.23 dB</td></tr>
+  <tr><td><b>4</b></td><td class="left"><b>Ανοιχτός βρόχος (από αρχικά)</b></td><td>46.91</td><td>43.92</td><td>42.15</td><td>40.90</td><td>39.91</td><td>39.10</td><td>38.43</td><td>37.85</td><td>37.35</td><td><b>36.89</b></td><td><b>&minus;10.02 dB</b></td></tr>
+  <tr><td><b>4</b></td><td class="left"><i>Λόγος MSE_open / MSE_f0</i></td><td><i>1.0&times;</i></td><td><i>2.0&times;</i></td><td><i>3.0&times;</i></td><td><i>4.0&times;</i></td><td><i>5.0&times;</i></td><td><i>6.0&times;</i></td><td><i>7.0&times;</i></td><td><i>8.0&times;</i></td><td><i>9.0&times;</i></td><td><i><b>10.0&times;</b></i></td><td>—</td></tr>
+  <tr><td><b>32</b></td><td class="left"><b>Κλειστός βρόχος (από ανακατ.)</b></td><td>31.77</td><td>31.64</td><td>31.50</td><td>31.36</td><td>31.24</td><td>31.13</td><td>31.09</td><td>31.02</td><td>30.98</td><td><b>30.98</b></td><td>&minus;0.79 dB</td></tr>
+  <tr><td><b>32</b></td><td class="left"><b>Ανοιχτός βρόχος (από αρχικά)</b></td><td>31.77</td><td>29.88</td><td>28.60</td><td>27.54</td><td>26.70</td><td>25.99</td><td>25.32</td><td>24.73</td><td>24.21</td><td><b>23.77</b></td><td><b>&minus;8.00 dB</b></td></tr>
+  <tr><td><b>32</b></td><td class="left"><i>Λόγος MSE_open / MSE_f0</i></td><td><i>1.0&times;</i></td><td><i>1.5&times;</i></td><td><i>2.1&times;</i></td><td><i>2.6&times;</i></td><td><i>3.2&times;</i></td><td><i>3.8&times;</i></td><td><i>4.4&times;</i></td><td><i>5.1&times;</i></td><td><i>5.7&times;</i></td><td><i><b>6.3&times;</b></i></td><td>—</td></tr>
+</table>
+
+<div class="img-container">
+  <img src="../out/hw2/drift.png" style="max-height: 195px;" alt="Drift Experiment PSNR per frame">
+  <br><small><b>Σχήμα Ε.1:</b> Εξέλιξη του PSNR ανά frame για κλειστό και ανοιχτό βρόχο στα Qstep=4 (αριστερά) και Qstep=32 (δεξιά). Με διακεκομμένη γκρι γραμμή φαίνεται η «ψευδαίσθηση» ποιότητας που νομίζει ότι έχει ο open-loop encoder αν δεν λάβει υπόψη το σφάλμα αναφοράς του decoder.</small>
+</div>
+
+<p><strong>Σύγκριση Πρόβλεψης &amp; Αποτελέσματος (Ε):</strong> Επιβεβαιώθηκε η bit-identical ανακατασκευή (η χρήση της κοινής <code>idct_round</code> απέτρεψε κάθε ασυμφωνία float), η ταύτιση στο Frame 0, η σταθερότητα του κλειστού βρόχου και η συνεχής υποβάθμιση του ανοιχτού βρόχου, με τη χειρότερη τελική ποιότητα στο Qstep=32 (<b>23.77 dB</b>, εμφανής θόλωση/παραμόρφωση). Ωστόσο, <b>υποτίμησα το μέγεθος της πτώσης σε dB για το μικρό Qstep=4</b>: προέβλεψα «λίγα dB», αλλά μετρήθηκε πτώση <b>&minus;10.02 dB</b> (46.91 &rarr; 36.89 dB), δηλαδή ακόμη μεγαλύτερη σχετική πτώση σε dB από το Qstep=32 (&minus;8.00 dB)! Η ακριβής μαθηματική εξήγηση δίνεται αμέσως παρακάτω.</p>
+
+<div class="page-break"></div>
+
+<!-- ==================== PAGE 5 ==================== -->
+<h3>3. Απαντήσεις στις Ερωτήσεις «Γιατί» του Μέρους Ε</h3>
+<ul>
+  <li><strong>1. Γιατί ο κωδικοποιητής περιέχει μέσα του έναν αποκωδικοποιητή;</strong><br>
+  Ο αποκωδικοποιητής στον δέκτη <em>δεν έχει ποτέ πρόσβαση στα αρχικά frames</em> <code>Y_t</code>· διαθέτει μόνο τα ήδη ανακατασκευασμένα frames <code>Y&#770;_t</code>. Αν ο κωδικοποιητής σχηματίσει την πρόβλεψη <code>P_orig</code> από το αρχικό <code>Y_{t&minus;1}</code> και στείλει το κβαντισμένο υπόλειμμα <code>r&#770;_t &approx; Y_t &minus; P_orig</code>, ο αποκωδικοποιητής θα το προσθέσει στη δική του πρόβλεψη <code>P_dec</code> (που προέρχεται από το <code>Y&#770;_{t&minus;1}</code>), παράγοντας <code>Y&#770;_t = P_dec + r&#770;_t &approx; Y_t + (P_dec &minus; P_orig)</code>. Το σφάλμα αναφοράς <code>P_dec &minus; P_orig</code> δεν διορθώνεται ποτέ αλλά μεταφέρεται και προστίθεται από frame σε frame (<b>drift</b>), ρίχνοντας στην ακολουθία μας το PSNR κατά 10.02 dB (Qstep=4) και 8.00 dB (Qstep=32) μέσα σε μόλις 9 P-frames! Ενσωματώνοντας έναν πλήρη τοπικό αποκωδικοποιητή (αντίστροφη κβαντοποίηση + IDCT + πρόσθεση πρόβλεψης + clipping), ο κωδικοποιητής εξασφαλίζει <code>P_enc &equiv; P_dec</code>. Έτσι, το residual <code>Y_t &minus; P_dec</code> <b>περιέχει και αντισταθμίζει</b> το σφάλμα κβαντοποίησης του προηγούμενου frame, κρατώντας το PSNR σταθερό (46.68 dB και 30.98 dB). Μάλιστα, στον ανοιχτό βρόχο ο encoder ξοδεύει λιγότερα bits (π.χ. 67.0k έναντι 96.1k bits/frame στο Qstep=32) ακριβώς επειδή «αγνοεί» το συσσωρευμένο σφάλμα που θα έπρεπε να διορθώσει!</li>
+
+  <li><strong>2. Εξήγηση του σχήματος της καμπύλης του πειράματος ολίσθησης (με αναφορά στις τιμές μας):</strong><br>
+  Έστω <code>e_t = Y&#770;_t &minus; Y_t</code> το σφάλμα ανακατασκευής του αποκωδικοποιητή στο frame <i>t</i> στον ανοιχτό βρόχο. Επειδή η αντιστάθμιση κίνησης <code>MC(&middot;)</code> είναι γραμμικός τελεστής μετατόπισης pixels, ισχύει:<br>
+  <code>e_t = MC(e_{t&minus;1}) + q_t</code> &rArr; <code>MSE(e_t) = MSE(MC(e_{t&minus;1})) + MSE(q_t) + 2&langle;MC(e_{t&minus;1}), q_t&rangle;</code>,<br>
+  όπου <code>q_t = r&#770;_t &minus; r_t</code> είναι το νέο σφάλμα κβαντοποίησης του frame <i>t</i>. Μετρώντας τους τρεις όρους ξεχωριστά (<code>stage9_extra.py</code>):
+    <ul>
+      <li><b>Στο Qstep = 4:</b> Βρισκόμαστε σε καθεστώς υψηλής ανάλυσης (<code>Qstep&sup2;/12 = 1.33</code>). Στο Frame 0 (Intra) μετρήθηκε <code>MSE₀ = 1.33</code> (46.91 dB). Σε κάθε επόμενο P-frame (<i>t</i> = 1..9), το νέο σφάλμα είναι ασυσχέτιστο με το παλιό (συσχέτιση <code>|&rho;| &lt; 0.009</code>, cross-term <code>&approx; &minus;0.02</code>) και έχει σταθερή ισχύ <code>MSE(q_t) = 1.34 &approx; MSE₀</code>. Επομένως το MSE εκτελεί τυχαίο περίπατο και <b>αυξάνεται αυστηρά γραμμικά με τον χρόνο</b>: <code>MSE_t = 1.33, 2.64, 3.96, 5.29, ..., 13.32</code>, δηλαδή ακριβώς <b><code>(t + 1) &times; MSE₀</code></b> (λόγος <code>1.0&times;, 2.0&times;, 3.0&times;, ..., 10.0&times;</code> στον Πίνακα Ε.1)! Επειδή το PSNR είναι λογαριθμικό, η γραμμική αύξηση του MSE μεταφράζεται σε <b>κοίλη λογαριθμική πτώση</b> <code>&Delta;PSNR(t) = &minus;10&middot;log₁₀(t + 1)</code>: πτώση <code>&minus;3.01 dB</code> στο f1 (μετρήθηκε 46.91 &rarr; 43.92, δηλ. &minus;2.99 dB), <code>&minus;4.77 dB</code> στο f2 (μετρήθηκε &minus;4.76 dB) και <code>&minus;10.00 dB</code> στο f9 (μετρήθηκε &minus;10.02 dB). Η πτώση ανά frame επιβραδύνεται σε dB (&minus;2.99, &minus;1.77, &minus;1.25, ..., &minus;0.46 dB) επειδή κάθε νέο +1.34 προστίθεται σε όλο και μεγαλύτερο παρονομαστή MSE.</li>
+      <li><b>Στο Qstep = 32:</b> Το απόλυτο σφάλμα είναι τεράστιο (το MSE φτάνει από <code>43.30</code> στο f0 σε <code>273.14</code> στο f9, ρίχνοντας το PSNR στα 23.77 dB), όμως ο λόγος <code>MSE_t / MSE₀</code> αυξάνεται με μικρότερη κλίση (<code>6.3&times;</code> στο f9 αντί <code>10.0&times;</code>, άρα &minus;8.00 dB αντί &minus;10.0 dB). Η αποσύνθεση στο <code>stage9_extra.py</code> έδειξε ακριβώς γιατί: (α) στο Intra Frame 0 το residual έχει μεγαλύτερη ενέργεια (337.4/δείγμα) οπότε δίνει <code>MSE₀ = 43.30</code>, ενώ στα Inter P-frames το ανοιχτού-βρόχου residual έχει πολύ μικρότερη ενέργεια (~130/δείγμα), περισσότεροι συντελεστές πέφτουν στη νεκρή ζώνη <code>|c| &lt; 16</code> και το προστιθέμενο σφάλμα ανά frame είναι μόνο <code>MSE(q_t) &approx; 27.8</code> (όχι 43.3)· (β) εμφανίζεται μικρός αρνητικός όρος συσχέτισης <code>2&langle;MC(e_{t&minus;1}), q_t&rangle; &approx; &minus;3.5</code>. Έτσι κάθε P-frame προσθέτει ~25.5 μονάδες MSE: <code>43.3 + 9 &times; 25.5 &approx; 273 &approx; 6.31 &times; MSE₀</code>!</li>
+    </ul>
+  </li>
+
+  <li><strong>3. Ποια bits χρειάζεται πραγματικά ο αποκωδικοποιητής &amp; ποιες αποφάσεις μπορούν να μείνουν «μυστικές»:</strong><br>
+  Τα πρότυπα συμπίεσης βίντεο τυποποιούν <em>μόνο το συντακτικό του bitstream και τη διαδικασία αποκωδικοποίησης</em>:
+  <table>
+    <tr>
+      <th style="width: 50%;" class="left">Πληροφορία που ΠΡΕΠΕΙ να μεταδοθεί στο bitstream</th>
+      <th style="width: 50%;" class="left">Αποφάσεις του Encoder που μένουν «μυστικές»</th>
+    </tr>
+    <tr>
+      <td class="left">&bull; <b>Παράμετροι ακολουθίας/frame (Header):</b> Διαστάσεις (352&times;288), τύπος frame (I/P), μέγεθος block <i>B</i>, <code>Qstep</code>, τύπος μετασχηματισμού.<br>
+      &bull; <b>Επιλεγμένο Intra mode</b> ανά block 4&times;4 στα I-frames (<code>ue(mode)</code> &isin; {V, H, DC}).<br>
+      &bull; <b>Διαφορές διανυσμάτων κίνησης (MVD):</b> <code>se(MVD_x), se(MVD_y)</code> ανά block 8&times;8 στα P-frames (το ίδιο το <code>MVP</code> <em>δεν</em> μεταδίδεται, γιατί υπολογίζεται ντετερμινιστικά και από τους δύο ως η διάμεσος των ήδη αποκωδικοποιημένων γειτόνων A, B, C).<br>
+      &bull; <b>Κβαντισμένο Residual:</b> Το 1-bit <code>cbf</code> και οι τριάδες <code>(ue(run), se(level), last)</code> κάθε μη μηδενικού block 4&times;4.</td>
+      <td class="left">&bull; <b>Αλγόριθμος Εκτίμησης Κίνησης:</b> Full Search, TSS, Diamond Search ή ακόμα και τυχαία επιλογή — ο decoder εκτελεί μόνο Motion Compensation με το τελικό MV.<br>
+      &bull; <b>Κριτήριο επιλογής &amp; RDO:</b> Η τιμή του πολλαπλασιαστή Lagrange <code>&lambda;</code>, η συνάρτηση κόστους <code>J = SAD + &lambda;&middot;R</code> (ή SSD/SATD) και τα SAD των απορριφθέντων υποψηφίων.<br>
+      &bull; <b>Κανόνας κβαντοποίησης/κατωφλίου:</b> Ο encoder μπορεί να αλλάξει το dead-zone offset ή να μηδενίσει επιλεκτικά ένα μικρό level (RDOQ), αρκεί να στείλει έγκυρα ακέραια levels.<br>
+      &bull; <b>Τα αρχικά frames &amp; οι ακριβείς float τιμές DCT:</b> Χάνονται οριστικά μετά την κβαντοποίηση.</td>
+    </tr>
+  </table>
+  </li>
+</ul>
+
+<div class="page-break"></div>
+
+<!-- ==================== PAGE 6 (PART ST - STRICTLY 1 PAGE, NO CODE) ==================== -->
+<h2>Μέρος ΣΤ: Σύνθεση — Η Διαδρομή ενός Block 4&times;4 από τα Pixels στα Bits και Πίσω (20%)</h2>
+<p>Ακολουθούμε βήμα προς βήμα το εσωτερικό block 4&times;4 στη θέση <b>(x = 220, y = 132) του Frame 5</b> της ακολουθίας <code>bus</code> (κλειστός βρόχος, <b>Qstep = 8</b>, &lambda; = 12). Το block βρίσκεται πάνω σε μια διαγώνια φωτεινή ακμή του λεωφορείου και ανήκει στο macroblock κίνησης 8&times;8 στη θέση (216, 128). Ακατέργαστα, τα 16 δείγματα φωτεινότητας (8 bits έκαστο) απαιτούν <b>128 bits</b>.</p>
+
+<div class="mat-grid">
+  <div class="mat-card">
+    <div class="title">1. Αρχικά Pixels Y (128 bits raw)</div>
+    <table class="mat-table">
+      <tr><td>103</td><td>95</td><td>75</td><td>69</td></tr>
+      <tr><td>146</td><td>120</td><td>61</td><td>59</td></tr>
+      <tr><td>116</td><td>139</td><td>114</td><td>121</td></tr>
+      <tr><td>69</td><td>130</td><td>134</td><td>142</td></tr>
+    </table>
+  </div>
+  <div class="mat-card">
+    <div class="title">2. Πρόβλεψη P (MV = &minus;6, 0)</div>
+    <table class="mat-table">
+      <tr><td>105</td><td>94</td><td>70</td><td>68</td></tr>
+      <tr><td>148</td><td>112</td><td>60</td><td>61</td></tr>
+      <tr><td>115</td><td>136</td><td>118</td><td>122</td></tr>
+      <tr><td>74</td><td>137</td><td>137</td><td>139</td></tr>
+    </table>
+  </div>
+  <div class="mat-card">
+    <div class="title">3. Residual r = Y &minus; P (Ενέργεια = 223)</div>
+    <table class="mat-table">
+      <tr><td>&minus;2</td><td>1</td><td>5</td><td>1</td></tr>
+      <tr><td>&minus;2</td><td>8</td><td>1</td><td>&minus;2</td></tr>
+      <tr><td>1</td><td>3</td><td>&minus;4</td><td>&minus;1</td></tr>
+      <tr><td>&minus;5</td><td>&minus;7</td><td>&minus;3</td><td>3</td></tr>
+    </table>
+  </div>
+  <div class="mat-card">
+    <div class="title">4. Συντελεστές DCT (Ενέργεια = 223.00)</div>
+    <table class="mat-table">
+      <tr><td>&minus;0.75</td><td>&minus;2.13</td><td>&minus;2.75</td><td>&minus;3.18</td></tr>
+      <tr><td>6.36</td><td>1.78</td><td>&minus;6.79</td><td>0.74</td></tr>
+      <tr><td>&minus;2.75</td><td>&minus;7.22</td><td>3.25</td><td>5.43</td></tr>
+      <tr><td>0.34</td><td>1.74</td><td>2.54</td><td>0.72</td></tr>
+    </table>
+  </div>
+  <div class="mat-card">
+    <div class="title">5. Κβαντισμένα Levels (Qstep = 8)</div>
+    <table class="mat-table">
+      <tr><td>0</td><td>0</td><td>0</td><td>0</td></tr>
+      <tr><td><b>1</b></td><td>0</td><td><b>&minus;1</b></td><td>0</td></tr>
+      <tr><td>0</td><td><b>&minus;1</b></td><td>0</td><td><b>1</b></td></tr>
+      <tr><td>0</td><td>0</td><td>0</td><td>0</td></tr>
+    </table>
+  </div>
+  <div class="mat-card">
+    <div class="title">8. Αποκβαντισμός &amp; IDCT r&#770; / Ανακατ. Y&#770;</div>
+    <table class="mat-table">
+      <tr><td>103 (&minus;2)</td><td>96 (+2)</td><td>79 (+9)</td><td>70 (+2)</td></tr>
+      <tr><td>150 (+2)</td><td>118 (+6)</td><td>58 (&minus;2)</td><td>59 (&minus;2)</td></tr>
+      <tr><td>117 (+2)</td><td>138 (+2)</td><td>112 (&minus;6)</td><td>120 (&minus;2)</td></tr>
+      <tr><td>72 (&minus;2)</td><td>128 (&minus;9)</td><td>135 (&minus;2)</td><td>141 (+2)</td></tr>
+    </table>
+  </div>
+</div>
+
+<p><strong>Στάδιο 1 — Πρόβλεψη &amp; Σχηματισμός Residual (Αφαίρεση χρονικού πλεονασμού):</strong> Τα γειτονικά frames περιέχουν σχεδόν τα ίδια αντικείμενα μετατοπισμένα. Ο εκτιμητής κίνησης εντοπίζει ότι το macroblock μετακινήθηκε οριζόντια κατά (&minus;6, 0) pixels σε σχέση με το <em>ήδη ανακατασκευασμένο</em> Frame 4 και αντλεί από εκεί την πρόβλεψη <i>P</i> (Πλαίσιο 2). Αφαιρώντας την από το αρχικό σήμα, η ενέργεια του block καταρρέει από <b>194,250</b> (&Sigma;Y&sup2;, ~12,141 ανά δείγμα) σε μόλις <b>223</b> (&Sigma;r&sup2;, 13.9 ανά δείγμα — μείωση κατά 871 φορές!). Η ύπαρξη της πρόβλεψης δικαιολογείται από το ότι δεν σπαταλάμε bits για να ξαναπεριγράψουμε το λεωφορείο, αλλά κωδικοποιούμε μόνο την «έκπληξη» (το απρόβλεπτο σφάλμα).</p>
+
+<p><strong>Στάδιο 2 — Ορθοκανονικός DCT 4&times;4 (Αποσυσχέτιση και διαχωρισμός συχνοτήτων):</strong> Το residual (Πλαίσιο 3) αποτελείται ακόμη από 16 μη μηδενικούς αριθμούς με χωρική δομή. Ο μετασχηματισμός DCT το προβάλλει σε 16 χωρικές συχνότητες (Πλαίσιο 4) με <b>ακριβώς την ίδια ενέργεια 223.00</b>: δεν συμπιέζει ούτε χάνει πληροφορία. Στο συγκεκριμένο block η ενέργεια της λεπτής διαγώνιας ακμής συγκεντρώνεται σε 4 μεσαίες κατευθυντικές συχνότητες (&plusmn;6.36 έως &plusmn;7.22), αφήνοντας τους υπόλοιπους 12 συντελεστές με μικρό πλάτος (&le; 5.43, οι περισσότεροι &lt; 3.3). Χωρίς τον DCT, στο πεδίο των pixels μόνο 1 τιμή (&gt; 4) θα επιβίωνε καθαρά ή η ενέργεια θα χανόταν άναρχα· ο DCT ξεχωρίζει τις κυρίαρχες συνιστώσες ώστε η κβαντοποίηση να απορρίψει χειρουργικά τις ασθενείς.</p>
+
+<p><strong>Στάδιο 3 — Κβαντοποίηση (Ελεγχόμενη απώλεια πληροφορίας):</strong> Διαιρώντας με Qstep = 8 και στρογγυλοποιώντας στον πλησιέστερο ακέραιο, κάθε συντελεστής στη νεκρή ζώνη (&minus;4, +4) μηδενίζεται. Επιβιώνουν μόλις <b>4 μη μηδενικοί συντελεστές</b> (&plusmn;1) και οι υπόλοιποι <b>12 γίνονται 0</b> (Πλαίσιο 5). Αυτό είναι το μοναδικό μη αντιστρέψιμο στάδιο της αλυσίδας: ανταλλάσσουμε μια μικρή, ελεγχόμενη παραμόρφωση με δραματική μείωση της εντροπίας του σήματος.</p>
+
+<p><strong>Στάδια 4 &amp; 5 — Σάρωση Zig-Zag, Run–Level–Last &amp; Κωδικοποίηση Exp-Golomb (Αφαίρεση στατιστικού πλεονασμού):</strong> Αν στέλναμε και τα 16 levels ένα-ένα, θα πληρώναμε τουλάχιστον 16 bits ακόμη και για τα μηδενικά. Η διαγώνια σάρωση zig-zag μετατρέπει τον πίνακα 4&times;4 στη μονοδιάστατη ακολουθία <code>[0, 0, 1, 0, 0, 0, 0, &minus;1, &minus;1, 0, 0, 0, 0, 1, 0, 0]</code>, ομαδοποιώντας τα μηδενικά σε συνεχόμενα διαστήματα. Η αναπαράσταση run–level–last συμπτύσσει τα 16 στοιχεία σε μόλις 4 τριάδες, παραλείποντας εντελώς τα μηδενικά της ουράς μετά το <code>last=1</code>, και ο κώδικας Exp-Golomb τις μετατρέπει σε προθεματικό δυαδικό ρεύμα χωρίς κανέναν αποθηκευμένο πίνακα:</p>
+
+<div class="bit-box">
+  <strong>Παραγωγή Bitstream (31 bits συνολικά &mdash; συμπίεση 4.13&times; ως προς τα 128 raw bits):</strong><br>
+  &bull; <code>cbf = 1</code> (1 bit: το block διαθέτει μη μηδενικούς συντελεστές)<br>
+  &bull; Τριάδα 1: <code>(run=2, level=+1, last=0)</code> &rarr; <code>ue(2)=011</code>, <code>se(+1)=010</code>, <code>last=0</code> &rarr; <code>0110100</code> (7 bits)<br>
+  &bull; Τριάδα 2: <code>(run=4, level=&minus;1, last=0)</code> &rarr; <code>ue(4)=00101</code>, <code>se(&minus;1)=011</code>, <code>last=0</code> &rarr; <code>001010110</code> (9 bits)<br>
+  &bull; Τριάδα 3: <code>(run=0, level=&minus;1, last=0)</code> &rarr; <code>ue(0)=1</code>, <code>se(&minus;1)=011</code>, <code>last=0</code> &rarr; <code>10110</code> (5 bits)<br>
+  &bull; Τριάδα 4: <code>(run=4, level=+1, last=1)</code> &rarr; <code>ue(4)=00101</code>, <code>se(+1)=010</code>, <code>last=1</code> &rarr; <code>001010101</code> (9 bits)<br>
+  <strong>Τελικό ρεύμα block:</strong> <code>1 0110100 001010110 10110 001010101</code> (31 bits)
+</div>
+
+<p><strong>Στάδια 6 &amp; 7 — Αποκωδικοποίηση, Αντίστροφος DCT &amp; Κλείσιμο του Βρόχου:</strong> Ο αποκωδικοποιητής διαβάζει σειριακά τα 31 bits (μετρώντας τα αρχικά μηδενικά κάθε κωδικολέξης Exp-Golomb μέχρι το <code>last=1</code>), ανακτά αλάνθαστα τα 16 levels και τα πολλαπλασιάζει με Qstep = 8 δίνοντας τους αποκβαντισμένους συντελεστές (&plusmn;8 στις τέσσερις θέσεις, 0 αλλού). Εφαρμόζοντας τον αντίστροφο DCT και στρογγυλοποίηση προκύπτει το ανακατασκευασμένο residual <i>r&#770;</i> (σε παρένθεση στο Πλαίσιο 8), το οποίο προστίθεται στην πρόβλεψη <i>P</i> με περιορισμό στο [0, 255] δίνοντας την τελική ανακατασκευή <i>Y&#770;</i> (Πλαίσιο 8). Η απόκλιση από τα αρχικά pixels δεν ξεπερνά τις 4 μονάδες φωτεινότητας σε κανένα εικονοστοιχείο (<code>SSE = 69</code>, <code>MSE = 4.31</code>, τοπικό <code>PSNR = 41.78 dB</code>). Κρίσιμα, αυτή ακριβώς η ανακατασκευή <i>Y&#770;</i> εγγράφεται στη μνήμη αναφοράς <b>τόσο του αποκωδικοποιητή όσο και του ίδιου του κωδικοποιητή</b>, ώστε στο Frame 6 και οι δύο πλευρές να προβλέψουν από ταυτόσημα δεδομένα χωρίς ολίσθηση (drift).</p>
+
+<div class="page-break"></div>
+
+<!-- ==================== PAGE 7 (AI CRITIQUE - STRICTLY 1 PAGE) ==================== -->
+<h2>Κριτική Αξιολόγηση της Χρήσης Εργαλείων AI</h2>
+
+<h3>1. Δήλωση Χρησιμοποιηθέντων Εργαλείων ανά Μέρος της Εργασίας</h3>
+<p>Κατά την εκπόνηση της Εργασίας 2 χρησιμοποιήθηκε ο βοηθός κώδικα AI (<b>Antigravity Agent / LLM</b>) στα εξής μέρη: (α) <b>Κώδικας &amp; Πειράματα:</b> υποβοήθηση στη δομή των scripts <code>stage1</code>–<code>stage9</code>, στον διανυσματοποιημένο μετασχηματισμό 4&times;4 και στην οργάνωση του bitstream/cache· (β) <b>Γραφήματα:</b> παραγωγή των διαγραμμάτων Matplotlib (<code>energy_compaction.png</code>, <code>rd_curves.png</code>, <code>symbol_distributions.png</code>, <code>drift.png</code>)· (γ) <b>Συγγραφή:</b> μορφοποίηση πινάκων και έλεγχος πληρότητας της αναφοράς. Όλοι ανεξαιρέτως οι αριθμοί προέρχονται από πραγματική εκτέλεση του κώδικα στην ακολουθία <code>bus_cif.yuv</code>, ενώ κάθε θεωρητικός ισχυρισμός ελέγχθηκε κριτικά έναντι των μετρήσεων.</p>
+
+<h3>2. Εντοπισμός και Διόρθωση Λανθασμένων / Παραπλανητικών Προτάσεων του Εργαλείου</h3>
+
+<p><strong>Περίπτωση Α (Κύρια) — Λανθασμένη επίκληση του θεωρήματος Parseval για το PSNR ίδιου Qstep (Μέρος Δ):</strong></p>
+<ul>
+  <li><strong>Τι ακριβώς πρότεινε το εργαλείο:</strong> Κατά τη διατύπωση της αρχικής υπόθεσης πριν από την εκτέλεση των πειραμάτων RD, το εργαλείο υποστήριξε ότι επειδή ο ορθοκανονικός DCT διατηρεί την ευκλείδεια νόρμα (θεώρημα Parseval), η ενέργεια του σφάλματος ομοιόμορφης κβαντοποίησης για το ίδιο <code>Qstep</code> είναι ίδια στο πεδίο του DCT και στο πεδίο των pixels (ίση με <code>Qstep&sup2;/12</code> ανά δείγμα). Κατά συνέπεια, πρότεινε ότι για το ίδιο <code>Qstep</code> το PSNR θα είναι πρακτικά ίδιο και στα δύο πεδία (με το κέρδος μόνο στα bits) και ότι στο μεγάλο <code>Qstep = 32</code> η διαφορά των δύο καμπυλών θα συρρικνωθεί.</li>
+  <li><strong>Πώς κατάλαβα ότι ήταν λάθος:</strong> Η μέτρηση του <code>stage5_rd.py</code> (Πίνακας Δ.3) διέψευσε και τα δύο σκέλη: για το ίδιο <code>Qstep</code>, ο DCT έδωσε συστηματικά <b>υψηλότερο PSNR</b> από <code>+0.29 dB</code> (Qstep=4) έως <code>+0.98 dB</code> (Qstep=32), ενώ και η εξοικονόμηση σε συνολικά bits <b>αυξήθηκε</b> με το Qstep από <code>17.4%</code> σε <code>24.0%</code> (<code>25.4%</code> στα residual bits). Για να εξακριβώσω αν η διαφορά PSNR οφειλόταν απλώς στον κλειστό βρόχο ανάδρασης ή στον ίδιο τον κβαντιστή, έγραψα και έτρεξα ανεξάρτητο πείραμα ανοιχτού βρόχου (<code>check_deadzone.py</code>) πάνω σε <em>ακριβώς τα ίδια</em> αποθηκευμένα inter residuals (frames 1–9): στο <code>Qstep = 32</code> μετρήθηκε <code>MSE_DCT = 31.64</code> έναντι <code>MSE_pixel = 37.04</code>, και τα δύο πολύ μικρότερα από τη θεωρητική τιμή <code>Qstep&sup2;/12 = 85.33</code>!</li>
+  <li><strong>Ποια είναι η σωστή εκδοχή και γιατί:</strong> Το θεώρημα Parseval εγγυάται ότι το σφάλμα ανακατασκευής ενός κβαντισμένου block DCT ισούται με το σφάλμα των ίδιων των κβαντισμένων συντελεστών του (<code>&Vert;r &minus; r&#770;&Vert;₂&sup2; = &Vert;Y &minus; Y&#770;&Vert;₂&sup2;</code>), <b>όχι</b> όμως ότι δύο διαφορετικοί μη γραμμικοί κβαντιστές (ένας στο <i>Y</i> και ένας στο <i>r</i>) παράγουν το ίδιο σφάλμα! Ο τύπος <code>Qstep&sup2;/12</code> ισχύει μόνο υπό την υπόθεση υψηλής ανάλυσης (ομοιόμορφη κατανομή μέσα σε κάθε διάστημα κβαντισμού). Όταν όμως το σήμα έχει μικρό πλάτος (στα inter residuals <code>RMS = &radic;129.9 &approx; 11.4</code>) και το <code>Qstep</code> είναι μεγάλο (16 ή 32), η πλειονότητα των δειγμάτων πέφτει στη <b>νεκρή ζώνη</b> <code>(&minus;Qstep/2, +Qstep/2)</code> και μηδενίζεται, δίνοντας σφάλμα ίσο με την ίδια την ενέργεια του δείγματος <code>c&sup2; &ll; Qstep&sup2;/12</code>. Επειδή ο DCT συμπυκνώνει την ενέργεια σε λίγους μεγάλους συντελεστές, αφήνει πολύ περισσότερους και μικρότερους συντελεστές μέσα στη νεκρή ζώνη (88.2% έναντι 84.2% μηδενικά στον κλειστό βρόχο στο Qstep=32), μειώνοντας ταυτόχρονα <b>και</b> το MSE <b>και</b> τον ρυθμό μετάδοσης.</li>
+</ul>
+
+<p><strong>Περίπτωση Β — Ελλιπής ανάλυση υπογραμμικού drift στο Qstep=32 &amp; ανάμιξη μετρήσεων ανοιχτού/κλειστού βρόχου:</strong></p>
+<ul>
+  <li><strong>Τι πρότεινε το εργαλείο:</strong> Σε πρώτο προσχέδιο σχολιασμού, το εργαλείο παρέθεσε στην ίδια παράγραφο ποσοστά μηδενικών συντελεστών από τον έλεγχο σταθερών residuals (36.0% και 92.8%) δίπλα στον Πίνακα κλειστού βρόχου (41.5% και 88.2%) χωρίς διάκριση, ενώ για το drift στο <code>Qstep = 32</code> (όπου <code>MSE_open / MSE_f0 = 6.3&times;</code> στο frame 9 αντί <code>10.0&times;</code> του Qstep=4) δήλωσε απλώς εικασία περί clipping 0–255 χωρίς επαλήθευση.</li>
+  <li><strong>Έλεγχος &amp; Σωστή εκδοχή:</strong> Εντόπισα την ασυνέπεια των ποσοστών αντιπαραβάλλοντας τις στήλες του Πίνακα Δ.2 και έγραψα το <code>stage9_extra.py</code> για να μετρήσω τόσο τα ακριβή ποσοστά μηδενικών στον κλειστό βρόχο (DCT: 41.5%–88.2%, Pixel: 27.5%–84.2%) όσο και την ακριβή αποσύνθεση <code>MSE(e_t) = MSE(MC(e_{t&minus;1})) + MSE(q_t) + 2&langle;MC(e_{t&minus;1}), q_t&rangle;</code>. Αποδείχθηκε ότι το <code>6.3&times;</code> δεν οφείλεται πρωτίστως σε clipping, αλλά στο ότι στο Qstep=32 το Intra Frame 0 έχει πολύ μεγαλύτερο αρχικό σφάλμα (<code>MSE₀ = 43.30</code>) από το νέο σφάλμα που προσθέτει κάθε Inter P-frame (<code>MSE(q_t) &approx; 27.8</code>, λόγω χαμηλότερης ενέργειας του inter residual) σε συνδυασμό με μικρό αρνητικό cross-term (<code>&approx; &minus;3.5</code>), δίνοντας <code>(43.3 + 9&times;25.5) / 43.3 = 6.31&times;</code>.</li>
+</ul>
+
+<table>
+  <tr>
+    <th>Στάδιο</th>
+    <th class="left">Ζήτημα / Πρόταση Εργαλείου</th>
+    <th>Αξιολόγηση</th>
+    <th class="left">Τρόπος Ελέγχου &amp; Τελική Διόρθωση</th>
+  </tr>
+  <tr>
+    <td>Μέρος Δ (Κώδικας)</td>
+    <td class="left">Επαναχρησιμοποίηση <code>quant.quantize_residual</code> της Εργασίας 1</td>
+    <td>Ακατάλληλο API</td>
+    <td class="left">Επέστρεφε αποκβαντισμένες τιμές (<code>Qstep&middot;level</code>), που θα φούσκωναν τα μήκη <code>se(level)</code>. Γράφτηκε η <code>quant_blocks</code> που επιστρέφει ακέραια <code>levels</code>.</td>
+  </tr>
+  <tr>
+    <td>Μέρος Δ (Θεωρία)</td>
+    <td class="left">Ίδιο PSNR στο ίδιο Qstep λόγω Parseval &amp; σύγκλιση στο Q32</td>
+    <td>Λανθασμένο</td>
+    <td class="left">Διάψευση από <code>stage5_rd.py</code> (+0.98 dB στο Q32) και απόδειξη νεκρής ζώνης με <code>check_deadzone.py</code> (MSE 31.64 vs 37.04 &ll; 85.33).</td>
+  </tr>
+  <tr>
+    <td>Μέρος Ε (Κώδικας)</td>
+    <td class="left">Κοινή συνάρτηση <code>idct_round</code> σε encoder &amp; decoder</td>
+    <td>Ορθό</td>
+    <td class="left">Επαλήθευση <code>max|diff|=0</code> και ταυτόσημων SHA-256 σε 60/60 frames από το δυαδικό bitstream (<code>stage6_decoder_check.py</code>).</td>
+  </tr>
+  <tr>
+    <td>Μέρος Ε (Ανάλυση)</td>
+    <td class="left">Εικασία χωρίς μέτρηση για το 6.3&times; MSE drift στο Qstep=32</td>
+    <td>Ελλιπές</td>
+    <td class="left">Ακριβής αποσύνθεση όρων MSE στο <code>stage9_extra.py</code> (<code>MSE₀=43.3</code> vs <code>MSE(q_t)=27.8</code> και <code>cross=&minus;3.5</code>).</td>
+  </tr>
+</table>
+
+</body>
+</html>

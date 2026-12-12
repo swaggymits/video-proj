@@ -1,7 +1,13 @@
 # Open-loop check on fixed residuals (Assignment-1 residuals, frames 1-9, q8 loop): quantisation MSE and zeros, DCT vs pixel
-import numpy as np, hybrid
+import os, numpy as np, hybrid, config, motion
 from codec2 import to_blocks
-d = np.load("out/hw2/a1_residuals_q8.npz"); R = np.concatenate([to_blocks(r) for r in d['resid'][1:]])
+npz_path = "out/hw2/a1_residuals_q8.npz"
+if os.path.exists(npz_path):
+    resid_frames = np.load(npz_path)['resid'][1:]
+else:
+    res = motion.encode_sequence(config.INPUT_PATH, 10, config.B, 'fs', 12, 8)
+    resid_frames = [f['residual'] for f in res[1:]]
+R = np.concatenate([to_blocks(r) for r in resid_frames])
 print("residual mean energy/sample", (R.astype(float)**2).mean().round(1))
 for q in (4, 8, 16, 32):
     out = []

@@ -10,17 +10,17 @@ This document provides a technical walkthrough of every Python source file in th
 - **Key Variables:**
   - `SEQ_NAME`, `INPUT_PATH`: Base name and file path of raw planar YUV sequence.
   - `N_FRAMES`, `WIDTH`, `HEIGHT`: Video length (10 frames) and CIF spatial resolution ($352 \times 288$).
-  - `B`: Macroblock/motion estimation block size ($16 \times 16$).
+  - `B`: Macroblock/motion estimation block size ($8 \times 8$, since $\beta=1$ is odd).
   - `SEARCH_RANGE`: Full-search half-range ($\pm 16$ pixels).
   - `QSTEP`: Quantization step size ($8$).
-  - `LAMBDAS`: Rate-distortion multipliers $[0, 4, 16, 64]$.
+  - `LAMBDAS`: Rate-distortion multipliers $[0, 3, 12, 48]$ ($\lambda_1 = 3$).
   - `TSS_STEPS`: Step sequence for Three-Step Search $(8, 4, 2, 1)$.
 - **3 Key Invariants / Conventions:**
   1. *Constants only:* Contains no executable logic or function definitions; safely imported by all other modules.
-  2. *Dimension divisibility:* $B=16$ and intra block size $4$ cleanly divide both CIF dimensions ($352 / 16 = 22$, $288 / 16 = 18$).
+  2. *Dimension divisibility:* $B=8$ and intra block size $4$ cleanly divide both CIF dimensions ($352 / 8 = 44$, $288 / 8 = 36$; $352 / 4 = 88$, $288 / 4 = 72$).
   3. *Bitrate definition:* Adheres to SI metric $1\text{ Mbit} = 10^6\text{ bits}$ consistently across all scripts.
-- **Notable / Flagged Items:**
-  - `AM`, `ALPHA`, `BETA` contain placeholder strings `<fill in>` intended to be completed with the student's personal academic registration number.
+- **Personalized Parameters:**
+  - `AM = "2122211"`, `ALPHA = 1` (`bus`), `BETA = 1` ($B=8$), `LAMBDA_1 = 3`, HW2 loop $\lambda = 12$.
 
 ---
 
@@ -167,7 +167,7 @@ This document provides a technical walkthrough of every Python source file in th
 - **Purpose:** Executes Part C motion estimation experiments (E1: FS vs TSS, E2: MV quivers, E3: TSS local minimum analysis, E4: RDO closed-loop comparison).
 - **Key Functions:**
   - `field_smoothness(mv) -> float`: Computes mean $L_1$ difference of adjacent horizontal and vertical motion vectors.
-  - `run_experiments()`: Executes common-reference and closed-loop encoding runs across $\lambda \in [0, 4, 16, 64]$ and TSS.
+  - `run_experiments()`: Executes common-reference and closed-loop encoding runs across $\lambda \in [0, 3, 12, 48]$ and TSS.
 - **3 Key Invariants / Conventions:**
   1. *Common reference for E1–E3:* Uses the reconstructed frames from closed-loop FS $\lambda=0$ as reference for all methods to ensure identical reference inputs.
   2. *Closed loop for E4:* Each $\lambda$ runs its own independent closed-loop reconstruction chain.

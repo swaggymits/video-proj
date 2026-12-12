@@ -1,9 +1,10 @@
 # Stage 2: DCT of residuals (Assignment 1 prediction, qstep=8, lam=12) and energy compaction
-import numpy as np, matplotlib; matplotlib.use("Agg")
+import os, numpy as np, matplotlib; matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import config, motion, io_yuv, dct4
 from codec2 import *
 
+os.makedirs("out/hw2", exist_ok=True)
 NF, QS, LAM = 10, 8, 12
 res = motion.encode_sequence(config.INPUT_PATH, NF, config.B, 'fs', LAM, QS)
 np.savez_compressed("out/hw2/a1_residuals_q8.npz",
